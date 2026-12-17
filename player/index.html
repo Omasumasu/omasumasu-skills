@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Replay Player</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:#0b0e1a; color:#fff; font-family:"Hiragino Sans","Noto Sans JP",sans-serif; overflow:hidden; }
+  #bg { position:fixed; inset:0; }
+  #stage { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:6vmin; }
+  .headline { font-size:5vmin; font-weight:700; letter-spacing:.04em; }
+  .subline { font-size:2.4vmin; opacity:.85; margin-top:2vmin; }
+  .big { font-size:18vmin; font-weight:800; line-height:1; color:var(--accent,#ff5a3c); }
+  .unit { font-size:4vmin; opacity:.9; margin-top:1vmin; }
+  .rank-item { font-size:3.6vmin; margin:1.6vmin 0; text-align:left; }
+  .rank-item .note { opacity:.7; font-size:2.4vmin; margin-left:1.5vmin; }
+  #bars { display:flex; align-items:flex-end; gap:1.2vmin; height:40vmin; margin-top:4vmin; }
+  .bar-wrap { display:flex; flex-direction:column; align-items:center; }
+  .bar { width:4.5vmin; background:var(--accent,#ff5a3c); border-radius:.6vmin .6vmin 0 0; }
+  .bar-label { font-size:1.8vmin; margin-top:1vmin; opacity:.8; }
+  #progress { position:fixed; left:0; bottom:0; height:4px; background:var(--accent,#ff5a3c); width:0; }
+  .fade { animation:fadeIn .8s ease both; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(3vmin);} to { opacity:1; transform:none;} }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
+</script>
+<script src="https://unpkg.com/gsap@3.12.5/dist/gsap.min.js"></script>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div id="stage"></div>
+<div id="progress"></div>
+<script type="module">
+import * as THREE from 'three';
+
+// --- Three.js パーティクル背景 ---
+const canvas = document.getElementById('bg');
+const renderer = new THREE.WebGLRenderer({ canvas, alpha: true });
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, innerWidth/innerHeight, .1, 100);
+camera.position.z = 14;
+const N = 900, pos = new Float32Array(N*3);
+for (let i=0;i<N;i++){ pos[i*3]=(Math.random()-.5)*36; pos[i*3+1]=(Math.random()-.5)*22; pos[i*3+2]=(Math.random()-.5)*18; }
+const geo = new THREE.BufferGeometry();
+geo.setAttribute('position', new THREE.BufferAttribute(pos,3));
+const points = new THREE.Points(geo, new THREE.PointsMaterial({ color:0xff8a70, size:.09, transparent:true, opacity:.85 }));
+scene.add(points);
+function resize(){ renderer.setSize(innerWidth, innerHeight); camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+let burst = 0;
+(function loop(t){ requestAnimationFrame(loop);
+  points.rotation.y = t*0.00004; points.rotation.x = Math.sin(t*0.0002)*0.15;
+  const s = 1 + burst*0.6; points.scale.set(s,s,s); burst *= 0.96;
+  renderer.render(scene, camera);
+})(0);
+
+// --- シーン再生 ---
+const stage = document.getElementById('stage');
+const progress = document.getElementById('progress');
+const params = new URLSearchParams(location.search);
+const specUrl = params.get('spec') || '../examples/scene-spec.example.json';
+const spec = await (await fetch(specUrl)).json();
+if (spec.theme?.accent) document.documentElement.style.setProperty('--accent', spec.theme.accent);
+if (spec.theme?.background) document.body.style.background = spec.theme.background;
+document.title = spec.title;
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function renderScene(sc){
+  burst = 1;
+  if (sc.type === 'big-number') {
+    stage.innerHTML = `<div class="headline fade">${esc(sc.headline)}</div>
+      <div class="big" id="num">0</div><div class="unit fade">${esc(sc.unit)}</div>
+      <div class="subline fade">${esc(sc.subline)}</div>`;
+    const obj = { v: 0 };
+    gsap.to(obj, { v: sc.value, duration: Math.min(2.2, sc.durationSec*0.5), ease:'power3.out',
+      onUpdate: () => document.getElementById('num').textContent = Math.round(obj.v).toLocaleString() });
+  } else if (sc.type === 'ranking') {
+    stage.innerHTML = `<div class="headline fade">${esc(sc.headline)}</div><div id="ranks">` +
+      sc.items.map((it,i)=>`<div class="rank-item">${i+1}. ${esc(it.label)}<span class="note">${esc(it.note)}</span></div>`).join('') + `</div>`;
+    gsap.from('.rank-item', { opacity:0, x:-60, stagger:0.45, duration:0.7, ease:'power3.out' });
+  } else if (sc.type === 'timeline') {
+    const max = Math.max(...sc.series.map(s=>s.value), 1);
+    stage.innerHTML = `<div class="headline fade">${esc(sc.headline)}</div><div id="bars">` +
+      sc.series.map(s=>`<div class="bar-wrap"><div class="bar" style="height:${(s.value/max*36).toFixed(1)}vmin"></div><div class="bar-label">${esc(s.label)}</div></div>`).join('') + `</div>`;
+    gsap.from('.bar', { scaleY:0, transformOrigin:'bottom', stagger:0.08, duration:0.8, ease:'power3.out' });
+  } else { // opening / finale
+    stage.innerHTML = `<div class="headline fade" style="font-size:7vmin">${esc(sc.headline)}</div>
+      <div class="subline fade">${esc(sc.subline)}</div>`;
+  }
+}
+
+const total = spec.scenes.reduce((a,s)=>a+s.durationSec,0);
+let elapsed = 0;
+for (const sc of spec.scenes) {
+  renderScene(sc);
+  gsap.to(progress, { width: `${(elapsed+sc.durationSec)/total*100}%`, duration: sc.durationSec, ease:'none' });
+  elapsed += sc.durationSec;
+  await sleep(sc.durationSec*1000);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+# replay-skill 設定例
+period:
+  from: 2026-01-01
+  to: 2026-12-31
+
+privacy:
+  showIndividuals: false   # 個人ランキングを出すか（デフォルト false）
+  anonymize: true          # 個人を出す場合に匿名化するか
+  minGroupSize: 5          # これ未満のグループ集計は表示しない
+
+collectors:
+  git:
+    repos:
+      - /path/to/repo-a
+      - /path/to/repo-b
+  # タスク管理ツールはアダプタで差し替え（任意）
+  # taskTracker:
+  #   type: github-issues   # github-issues | jira | linear | backlog
+  #   # 認証情報はここに書かず、環境変数やシークレット管理を使うこと
+
+theme:
+  background: "#0b0e1a"
+  accent: "#ff5a3c"
+  text: "#ffffff"
