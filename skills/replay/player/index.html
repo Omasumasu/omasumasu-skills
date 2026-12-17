@@ -3,846 +3,1540 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="light">
 <link rel="icon" href="data:,">
 <title>Replay Player</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400;0,600;0,800;0,900;1,800;1,900&family=IBM+Plex+Mono:wght@400;600&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
-  *{margin:0;padding:0;box-sizing:border-box}
-  :root{--bg:#05060f;--accent:#ff5a3c;--magenta:#ff3ca6;--cyan:#35e0ff;--text:#fff}
-  html,body{height:100%}
-  body{background:var(--bg);color:var(--text);overflow:hidden;
-    font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif;
-    -webkit-font-smoothing:antialiased}
-  #bg{position:fixed;inset:0;width:100%;height:100%;display:block}
-  .vignette{position:fixed;inset:0;pointer-events:none;z-index:2;
-    background:radial-gradient(ellipse 95% 75% at 50% 46%,transparent 42%,rgba(2,3,10,.78) 100%)}
-  .letterbox{position:fixed;left:0;right:0;height:5.5vh;background:#000;z-index:3;pointer-events:none}
-  .letterbox.top{top:0}.letterbox.bottom{bottom:0}
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --cream:#f4efe6; --ink:#14213d; --yellow:#ffd23f; --teal:#06d6a0; --coral:#ef476f;
+  --fg:var(--ink); --fg-soft:rgba(20,33,61,.68); --line:rgba(20,33,61,.22);
+}
+body[data-tone="dark"]{--fg:var(--cream);--fg-soft:rgba(244,239,230,.72);--line:rgba(244,239,230,.28)}
+html,body{height:100%}
+body{background:var(--cream);color:var(--fg);overflow:hidden;
+  font-family:"Archivo","Zen Kaku Gothic New","Hiragino Sans",sans-serif;
+  -webkit-font-smoothing:antialiased;transition:color .6s}
+#bg{position:fixed;inset:0;width:100%;height:100%;display:block}
+/* paper grain + halftone corners */
+.grain{position:fixed;inset:0;z-index:5;pointer-events:none;opacity:.5;mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.07'/%3E%3C/svg%3E")}
+body[data-tone="dark"] .grain{mix-blend-mode:screen}
+.halftone{position:fixed;z-index:4;pointer-events:none;width:34vmin;height:34vmin;opacity:.16;
+  background-image:radial-gradient(circle,var(--fg) 1.6px,transparent 2px);background-size:13px 13px;
+  -webkit-mask-image:radial-gradient(circle at 0 0,#000,transparent 72%);mask-image:radial-gradient(circle at 0 0,#000,transparent 72%)}
+.halftone.tl{top:0;left:0}
+.halftone.br{bottom:0;right:0;transform:rotate(180deg)}
+#wipe{position:fixed;top:-20%;bottom:-20%;left:0;width:16vw;z-index:8;pointer-events:none;
+  background:var(--yellow);transform:translateX(-30vw) skewX(-12deg);opacity:0}
+#wipe.go{animation:wipe .85s cubic-bezier(.7,0,.2,1) both}
+@keyframes wipe{0%{transform:translateX(-30vw) skewX(-12deg);opacity:1}100%{transform:translateX(125vw) skewX(-12deg);opacity:1}}
 
-  /* ---------- overlay typography ---------- */
-  #stage{position:fixed;inset:0;z-index:4;pointer-events:none;
-    display:flex;flex-direction:column;align-items:center;justify-content:center;
-    text-align:center;padding:10vh 6vw 14vh}
-  #stage.top{align-items:center;justify-content:flex-start;padding-top:11vh}
-  .kicker{font-size:clamp(11px,1.7vmin,15px);letter-spacing:.55em;text-indent:.55em;
-    text-transform:uppercase;font-weight:600;color:var(--cyan);margin-bottom:3vmin}
-  .headline{font-size:clamp(24px,4.6vmin,52px);font-weight:200;letter-spacing:.14em;
-    line-height:1.35;text-wrap:balance;text-shadow:0 2px 30px rgba(0,0,0,.85)}
-  .headline strong{font-weight:700}
-  .headline.xl{font-size:clamp(40px,9vmin,104px);font-weight:200;letter-spacing:.06em;line-height:1.1}
-  .headline.xl strong{font-weight:800;
-    background:linear-gradient(92deg,#ffb03c,var(--accent) 38%,var(--magenta) 72%,var(--cyan));
-    -webkit-background-clip:text;background-clip:text;color:transparent;
-    filter:drop-shadow(0 0 26px rgba(255,60,120,.45))}
-  .subline{font-size:clamp(14px,2.4vmin,24px);font-weight:300;letter-spacing:.18em;
-    opacity:.88;margin-top:3vmin;line-height:1.7;text-wrap:balance;
-    text-shadow:0 2px 22px rgba(0,0,0,.9)}
-  .rule{width:min(340px,52vw);height:1px;margin:3.4vmin auto 0;
-    background:linear-gradient(90deg,transparent,var(--accent),var(--magenta),transparent)}
-  .big{font-size:clamp(96px,22vmin,240px);font-weight:800;line-height:1.02;
-    font-variant-numeric:tabular-nums;letter-spacing:-.01em;margin-top:1vmin;
-    background:linear-gradient(180deg,#fff 8%,#ffd9a8 42%,var(--accent) 78%,var(--magenta));
-    -webkit-background-clip:text;background-clip:text;color:transparent;
-    filter:drop-shadow(0 0 34px rgba(255,90,60,.55)) drop-shadow(0 6px 44px rgba(255,60,166,.35))}
-  .big.cool{background:linear-gradient(180deg,#fff 8%,#bdf3ff 42%,var(--cyan) 78%,#7a5cff);
-    filter:drop-shadow(0 0 34px rgba(53,224,255,.5)) drop-shadow(0 6px 44px rgba(122,92,255,.4))}
-  .unit{font-size:clamp(15px,2.6vmin,26px);font-weight:600;letter-spacing:.5em;text-indent:.5em;
-    text-transform:uppercase;opacity:.92;margin-top:.6vmin}
+/* ---------- chrome ---------- */
+header{position:fixed;top:0;left:0;right:0;z-index:10;display:flex;align-items:center;gap:18px;
+  padding:18px clamp(16px,3vw,36px) 0;pointer-events:none}
+.brand{font-weight:900;font-style:italic;letter-spacing:.02em;font-size:14px;white-space:nowrap}
+.brand b{background:var(--yellow);color:var(--ink);padding:1px 7px;margin-left:5px;font-style:normal}
+#segments{display:flex;gap:5px;flex:1;pointer-events:auto}
+.seg{flex:1;height:22px;border:0;background:transparent;cursor:pointer;padding:9px 0}
+.seg i{display:block;height:4px;border-radius:2px;background:var(--line);overflow:hidden;position:relative}
+.seg i b{position:absolute;inset:0;width:0;background:var(--fg);border-radius:2px}
+.seg.done i b{width:100%}
+.sample{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.18em;white-space:nowrap;
+  border:1.5px solid var(--fg);border-radius:999px;padding:4px 11px}
+footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;
+  padding:0 clamp(16px,3vw,36px) max(18px,calc(env(safe-area-inset-bottom,0px) + 14px),calc(var(--bottom-padding,0px) + 14px));pointer-events:none}
+#sceneName{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.22em;line-height:1.9}
+#sceneName strong{display:block;font-family:"Archivo",sans-serif;font-size:15px;letter-spacing:.06em}
+.controls{display:flex;gap:8px;pointer-events:auto}
+.ctl{min-width:48px;height:48px;padding:0 16px;border-radius:999px;border:1.5px solid var(--fg);
+  background:transparent;color:var(--fg);font:inherit;font-weight:800;font-size:14px;cursor:pointer;
+  transition:background .2s,color .2s,transform .2s}
+.ctl:hover,.ctl:focus-visible{background:var(--fg);color:var(--cream);outline:none;transform:translateY(-2px)}
+body[data-tone="dark"] .ctl:hover{color:var(--ink)}
+#replayBtn{background:var(--yellow);border-color:var(--yellow);color:var(--ink)}
+#replayBtn:hover{background:var(--ink);border-color:var(--ink);color:var(--yellow)}
 
-  /* ranking chips, synced with crystal light-ups */
-  .ranks{position:fixed;left:50%;transform:translateX(-50%);bottom:15vh;z-index:4;
-    display:flex;gap:12px;flex-wrap:wrap;justify-content:center;width:min(920px,94vw);pointer-events:none}
-  .rank-item{flex:1 1 180px;max-width:230px;padding:14px 16px 12px;text-align:left;
-    border:1px solid rgba(255,255,255,.16);border-radius:14px;
-    background:rgba(8,10,26,.55);backdrop-filter:blur(10px);
-    opacity:0;transform:translateY(26px) scale(.96);
-    transition:opacity .7s cubic-bezier(.22,1,.36,1),transform .7s cubic-bezier(.22,1,.36,1),
-      border-color .5s,box-shadow .5s}
-  .rank-item.on{opacity:1;transform:none;border-color:rgba(255,176,60,.75);
-    box-shadow:0 0 34px rgba(255,120,60,.35),inset 0 0 24px rgba(255,90,60,.12)}
-  .rank-item.dim{opacity:.55}
-  .rank-num{font-size:11px;letter-spacing:.4em;color:var(--cyan);font-weight:700}
-  .rank-label{display:block;font-size:clamp(14px,2vmin,19px);font-weight:700;letter-spacing:.04em;margin-top:5px;line-height:1.4}
-  .rank-note{display:block;font-size:12px;letter-spacing:.2em;opacity:.65;margin-top:4px}
+/* ---------- stage typography ---------- */
+#stage{position:fixed;inset:0;z-index:6;pointer-events:none;padding:11vh clamp(20px,6vw,84px) 15vh;
+  display:flex;flex-direction:column;transition:opacity .35s,transform .35s}
+#stage.out{opacity:0;transform:translateY(14px)}
+#stage.center{align-items:center;justify-content:center;text-align:center}
+#stage.left{justify-content:center}
+#stage.top{justify-content:flex-start}
+#stage.bottom{justify-content:flex-end}
+.kicker{font-family:"IBM Plex Mono",monospace;font-size:clamp(10px,1.5vmin,13px);letter-spacing:.34em;
+  text-transform:uppercase;display:flex;align-items:center;gap:12px}
+#stage.center .kicker{justify-content:center}
+.kicker::before{content:"";width:34px;height:3px;background:var(--coral);display:inline-block}
+#stage.center .kicker::after{content:"";width:34px;height:3px;background:var(--coral)}
+h1.mega{font-size:clamp(56px,13.5vmin,168px);font-weight:900;font-style:italic;line-height:.92;letter-spacing:-.02em;text-transform:uppercase}
+h1.mega .row{display:block;overflow:hidden}
+h1.mega .row span{display:inline-block;animation:riseIn .9s cubic-bezier(.22,1,.36,1) both}
+h1.mega .row:nth-child(2) span{animation-delay:.14s}
+h1.mega .yr{background:var(--yellow);color:var(--ink);padding:0 .18em;font-style:normal}
+@keyframes riseIn{from{transform:translateY(110%) rotate(3deg)}to{transform:none}}
+h2.head{font-size:clamp(28px,5.4vmin,62px);font-weight:900;line-height:1.18;letter-spacing:.01em;text-wrap:balance}
+h2.head .hl{background:linear-gradient(transparent 62%,var(--yellow) 62%);color:inherit;padding:0 .08em}
+body[data-tone="dark"] h2.head .hl{color:var(--ink)}
+.sub{font-size:clamp(14px,2.3vmin,21px);font-weight:700;line-height:1.75;color:var(--fg-soft);text-wrap:balance}
+.big-num{font-size:clamp(96px,24vmin,300px);font-weight:900;font-style:italic;line-height:.95;
+  font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.big-num .unit{font-size:.22em;font-style:normal;letter-spacing:.24em;margin-left:.35em;vertical-align:.9em}
+.big-num.coral{color:var(--coral)} .big-num.yellow{color:var(--yellow)} .big-num.teal{color:var(--teal)}
+.sub.plate{margin-top:3vmin;background:var(--cream);border:1.5px solid var(--ink);border-radius:12px;padding:12px 20px;width:fit-content;max-width:min(520px,86vw);color:var(--ink);box-shadow:6px 6px 0 var(--ink)}
+.note{font-family:"IBM Plex Mono",monospace;font-size:clamp(10px,1.6vmin,13px);letter-spacing:.14em;color:var(--fg-soft)}
+.chips{display:flex;gap:10px;flex-wrap:wrap;margin-top:3vmin}
+#stage.center .chips{justify-content:center}
+.chip{border:1.5px solid var(--fg);border-radius:14px;padding:10px 18px;text-align:left;
+  background:var(--cream);color:var(--ink);box-shadow:5px 5px 0 rgba(20,33,61,.85)}
+.chip small{display:block;font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.24em;color:rgba(20,33,61,.6)}
+.chip strong{font-size:clamp(18px,3.2vmin,28px);font-weight:900;font-variant-numeric:tabular-nums}
+.chip.accent{background:var(--yellow);border-color:var(--yellow);color:var(--ink)}
+.chip.accent small{color:rgba(20,33,61,.62)}
+.fade-up{animation:fadeUp .8s cubic-bezier(.22,1,.36,1) both}
+.d1{animation-delay:.15s}.d2{animation-delay:.3s}.d3{animation-delay:.45s}.d4{animation-delay:.6s}
+@keyframes fadeUp{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
 
-  .peak-tag{position:fixed;left:50%;transform:translateX(-50%);bottom:15vh;z-index:4;pointer-events:none;
-    font-size:clamp(13px,2.2vmin,20px);letter-spacing:.22em;font-weight:600;
-    padding:10px 22px;border-radius:999px;border:1px solid rgba(255,176,60,.6);
-    background:rgba(20,10,8,.5);backdrop-filter:blur(8px);
-    box-shadow:0 0 30px rgba(255,120,60,.3)}
-  .peak-tag b{color:#ffb03c}
+/* ranking list */
+.rank-list{position:absolute;right:clamp(20px,6vw,84px);top:50%;transform:translateY(-50%);
+  width:min(380px,42vw);display:flex;flex-direction:column;gap:14px}
+.rank-row{opacity:0;transform:translateX(40px);transition:opacity .5s,transform .6s cubic-bezier(.34,1.6,.64,1)}
+.rank-row.on{opacity:1;transform:none}
+.rank-row .rr-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.rank-row .rr-name{font-weight:900;font-size:clamp(14px,2.2vmin,20px)}
+.rank-row .rr-name em{font-family:"IBM Plex Mono",monospace;font-style:normal;font-size:11px;letter-spacing:.2em;color:var(--coral);margin-right:10px}
+.rank-row .rr-val{font-family:"IBM Plex Mono",monospace;font-size:12px;white-space:nowrap}
+.rank-row .rr-val b{font-size:19px}
+.rr-bar{height:10px;border:1.5px solid var(--ink);border-radius:5px;margin-top:6px;overflow:hidden;background:rgba(244,239,230,.5)}
+.rr-fill{height:100%;width:0;transition:width 1s cubic-bezier(.22,1,.36,1) .1s}
+.rank-row.on .rr-fill{width:var(--w)}
 
-  .rise{animation:rise 1.1s cubic-bezier(.22,1,.36,1) both}
-  .rise.d1{animation-delay:.18s}.rise.d2{animation-delay:.38s}.rise.d3{animation-delay:.6s}
-  @keyframes rise{from{opacity:0;transform:translateY(4.5vmin);filter:blur(6px)}
-    to{opacity:1;transform:none;filter:none}}
-  .tracking{animation:tracking 2.2s cubic-bezier(.22,1,.36,1) both}
-  @keyframes tracking{from{opacity:0;letter-spacing:.5em}to{opacity:1;letter-spacing:.06em}}
+/* projected 3d labels */
+#labels{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+.plabel{position:absolute;left:0;top:0;white-space:nowrap;text-align:center;will-change:transform;
+  font-variant-numeric:tabular-nums;color:var(--fg)}
+.plabel .pv{display:block;font-weight:900;font-size:15px;line-height:1.1}
+.plabel .pl{display:block;font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.14em;color:var(--fg-soft)}
+.plabel.peak .pv{color:var(--coral);font-size:21px}
+.plabel.tag{background:var(--ink);color:var(--cream);border-radius:8px;padding:5px 12px;font-weight:900;font-size:13px}
+.plabel.tag .pl{color:rgba(244,239,230,.65)}
+.plabel.tag.yellow{background:var(--yellow);color:var(--ink)}
+.plabel.tag.yellow .pl{color:rgba(20,33,61,.6)}
+.plabel.avg{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.12em;font-weight:600;
+  background:var(--cream);color:var(--ink);border:1.5px dashed var(--ink);border-radius:999px;padding:3px 12px}
 
-  /* ---------- chrome ---------- */
-  #progress-track{position:fixed;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.12);z-index:6}
-  #progress{height:100%;width:0;background:linear-gradient(90deg,#ffb03c,var(--accent),var(--magenta),var(--cyan));
-    box-shadow:0 0 14px rgba(255,90,60,.8)}
-  .sample{position:fixed;top:calc(5.5vh + 14px);right:16px;z-index:6;font-size:11px;letter-spacing:.14em;
-    color:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.22);border-radius:999px;
-    padding:5px 12px;background:rgba(5,6,15,.45);backdrop-filter:blur(6px)}
-  .scene-count{position:fixed;top:calc(5.5vh + 16px);left:18px;z-index:6;font-size:12px;
-    letter-spacing:.3em;color:rgba(255,255,255,.55);font-variant-numeric:tabular-nums}
-  #replay{position:fixed;left:50%;transform:translateX(-50%);
-    bottom:max(calc(5.5vh + 16px),calc(env(safe-area-inset-bottom,0px) + 18px),calc(var(--bottom-padding,0px) + 18px));
-    z-index:6;min-height:48px;padding:12px 32px;border-radius:999px;
-    border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.07);color:#fff;
-    font:inherit;font-size:15px;font-weight:700;letter-spacing:.08em;cursor:pointer;
-    backdrop-filter:blur(8px);transition:background .25s,border-color .25s,box-shadow .25s}
-  #replay:hover,#replay:focus-visible{background:var(--accent);border-color:var(--accent);outline:none;
-    box-shadow:0 8px 36px rgba(255,90,60,.5)}
-  #replay.done{background:linear-gradient(92deg,var(--accent),var(--magenta));border-color:transparent;
-    box-shadow:0 8px 40px rgba(255,60,140,.55)}
-  #err{position:fixed;inset:auto 12px 12px 12px;z-index:9;display:none;padding:12px 16px;border-radius:12px;
-    background:rgba(60,8,16,.92);color:#ffd7dd;font-size:13px;line-height:1.6;white-space:pre-wrap}
-  @media (max-width:640px){
-    .ranks{bottom:17vh;gap:8px}
-    .rank-item{flex:1 1 42%;max-width:none;padding:10px 12px}
-    .peak-tag{bottom:17vh;white-space:nowrap}
-  }
-  @media (prefers-reduced-motion:reduce){.rise,.tracking{animation:none}}
+#err{position:fixed;inset:auto 12px 84px 12px;z-index:20;display:none;padding:12px 16px;border-radius:12px;
+  background:var(--ink);color:var(--cream);font-size:13px;line-height:1.6;white-space:pre-wrap}
+@media (max-width:700px){
+  #stage{padding:13vh 20px 19vh}
+  .brand{display:none}
+  .sample{display:none}
+  .rank-list{left:20px;right:20px;top:auto;bottom:17vh;transform:none;width:auto;
+    display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+  .rank-row .rr-name{font-size:13px}
+  .plabel .pv{font-size:12px}.plabel.peak .pv{font-size:16px}
+  .plabel .pl{font-size:9px}
+  #sceneName{display:none}
+  footer{justify-content:flex-end}
+  .chip{padding:8px 13px}
+}
+@media (prefers-reduced-motion:reduce){.fade-up,h1.mega .row span{animation:none}#wipe.go{animation:none}}
 </style>
 <script src="assets/three.min.js"></script>
 </head>
-<body>
+<body data-tone="light">
 <canvas id="bg" aria-hidden="true"></canvas>
-<div class="vignette" aria-hidden="true"></div>
-<div class="letterbox top" aria-hidden="true"></div>
-<div class="letterbox bottom" aria-hidden="true"></div>
-<div class="scene-count" id="sceneCount"></div>
-<div class="sample" id="sampleBadge">サンプルデータ</div>
+<div class="halftone tl" aria-hidden="true"></div>
+<div class="halftone br" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+<div id="wipe" aria-hidden="true"></div>
+
+<header>
+  <div class="brand" id="brand"><span>TEAM REPLAY</span><b>2026</b></div>
+  <nav id="segments" aria-label="シーン移動"></nav>
+  <div class="sample" id="sampleBadge">SAMPLE DATA</div>
+</header>
+
 <main id="stage" aria-live="polite"></main>
-<div id="overlay-extra"></div>
-<button id="replay" type="button">↻ もう一度再生</button>
-<div id="progress-track"><div id="progress"></div></div>
+<div id="labels" aria-hidden="true"></div>
+
+<footer>
+  <div id="sceneName"></div>
+  <div class="controls">
+    <button class="ctl" id="prevBtn" type="button" aria-label="前のシーン">←</button>
+    <button class="ctl" id="pauseBtn" type="button" aria-label="一時停止">❚❚</button>
+    <button class="ctl" id="nextBtn" type="button" aria-label="次のシーン">→</button>
+    <button class="ctl" id="replayBtn" type="button">↻ もう一度</button>
+  </div>
+</footer>
 <div id="err" role="alert"></div>
 
 <script>
 /* =====================================================================
-   Replay Player — scene-spec 駆動の3Dリプレイ基盤
+   Replay Player — scene-spec 駆動の単一世界観「紙の街（Paper City）」
+   エディトリアル・ポップ。テーマ切替はなく、この世界観に全振りする。
+   パレット: クリーム #f4efe6 / インクネイビー #14213d / イエロー #ffd23f
+             ティール #06d6a0 / コーラル #ef476f の5色のみ。
    使い方: ?spec=<scene-spec.json のURL> で任意の spec を再生。
-   指定がなければ下のサンプル spec を再生する。
-   データは spec に差し替えるだけ。3Dステーション＋カメラワークは
-   シーン型（opening / big-number / ranking / timeline / finale）ごとに
-   プレイヤー側が用意する。実運用では collector が集計→AIが spec を生成。
+   指定がなければ examples/scene-spec.example.json（読めなければ下の
+   内蔵サンプル。内容は example と同一）を再生する。
+   地区（シーン）が横に並び、カメラが旅して景色ごと移り変わる。
+   各地区は空・地面・遠景・浮遊物・光が別物。
+   定量は実比例: ドット数=値 / タイル濃淡 / 放射バーの長さ / ビルの高さ /
+   ブロックの積み上げ / ドーナツの割合 / 柱の高さ。
+   Three.js は assets/three.min.js を同梱し、オフラインでも再生できる
+   （Webフォントが読めない環境ではシステムフォントにフォールバック）。
    ===================================================================== */
-var spec = {
+var C = { cream:0xf4efe6, ink:0x14213d, yellow:0xffd23f, teal:0x06d6a0, coral:0xef476f,
+          tealDeep:0x0a8f6e, tealPale:0xd9f2e7, coralPale:0xfbd9e2, inkSoft:0x2a3a5f, sand:0xe9dfc9 };
+var SAMPLE_SPEC = {
   "title": "Team Replay 2026",
   "subtitle": "今年の私たちを、数字と物語で",
-  "period": { "from": "2026-01-01", "to": "2026-12-31" },
-  "theme": { "accent": "#ff5a3c", "background": "#05060f", "text": "#ffffff" },
-  "privacy": { "anonymize": true, "minGroupSize": 5, "showIndividuals": false },
+  "period": {
+    "from": "2026-01-01",
+    "to": "2026-12-31"
+  },
+  "theme": {
+    "preset": "paper-city"
+  },
+  "privacy": {
+    "anonymize": true,
+    "minGroupSize": 5,
+    "showIndividuals": false
+  },
   "scenes": [
-    { "type": "opening", "headline": "Team Replay 2026", "subline": "今年の私たちを、数字と物語で", "durationSec": 5 },
-    { "type": "big-number", "headline": "コードが前に進んだ回数", "value": 1234, "unit": "commits", "subline": "1日平均3.4回。止まらないチームだった", "durationSec": 6 },
-    { "type": "ranking", "headline": "今年のリリース", "items": [
-      { "label": "v2.0 メジャーアップデート", "note": "3月" },
-      { "label": "モバイルアプリ公開", "note": "6月" },
-      { "label": "API v3 リリース", "note": "9月" },
-      { "label": "年末大型機能", "note": "12月" }
-    ], "durationSec": 9 },
-    { "type": "timeline", "headline": "月ごとのコミット数", "series": [
-      { "label": "1月", "value": 82 }, { "label": "2月", "value": 95 },
-      { "label": "3月", "value": 140 }, { "label": "4月", "value": 110 },
-      { "label": "5月", "value": 98 }, { "label": "6月", "value": 126 },
-      { "label": "7月", "value": 88 }, { "label": "8月", "value": 76 },
-      { "label": "9月", "value": 132 }, { "label": "10月", "value": 118 },
-      { "label": "11月", "value": 104 }, { "label": "12月", "value": 65 }
-    ], "durationSec": 8 },
-    { "type": "big-number", "headline": "マージされたPull Request", "value": 456, "unit": "PRs", "subline": "レビューを重ねて、確かに届けた", "durationSec": 6 },
-    { "type": "finale", "headline": "2027年も、前に進もう", "subline": "Team Replay 2026", "durationSec": 6 }
+    {
+      "type": "opening",
+      "kicker": "2026 Annual Replay",
+      "headline": "Team\nReplay 2026",
+      "subline": "今年の私たちを、数字と物語で。10の景色を旅しながら振り返ります。",
+      "durationSec": 5.5
+    },
+    {
+      "type": "big-number",
+      "headline": "コードが前に進んだ回数",
+      "value": 1234,
+      "unit": "COMMITS",
+      "note": "1ドット ＝ 1コミット ／ 全1,234ドット",
+      "chips": [
+        {
+          "label": "1日平均",
+          "value": "3.4回"
+        },
+        {
+          "label": "前年比",
+          "value": "+18%",
+          "accent": true
+        },
+        {
+          "label": "ピーク",
+          "value": "3月・140回"
+        }
+      ],
+      "durationSec": 6.5
+    },
+    {
+      "type": "heatmap",
+      "kicker": "365日の足あと",
+      "headline": "休んだ日も、走った日も、全部ここにある。",
+      "highlight": "全部ここにある。",
+      "peak": {
+        "label": "3/14",
+        "value": 28
+      },
+      "durationSec": 7
+    },
+    {
+      "type": "activity-clock",
+      "kicker": "何時に動いていたか",
+      "headline": "チームの\nいちばん熱いのは\n15時だった。",
+      "highlight": "15時",
+      "subline": "バーの長さは時間帯ごとのコミット数。午前にもう一つの山、夜は静かに。",
+      "series": [
+        {
+          "label": "0時",
+          "value": 8
+        },
+        {
+          "label": "1時",
+          "value": 4
+        },
+        {
+          "label": "2時",
+          "value": 2
+        },
+        {
+          "label": "3時",
+          "value": 1
+        },
+        {
+          "label": "4時",
+          "value": 1
+        },
+        {
+          "label": "5時",
+          "value": 3
+        },
+        {
+          "label": "6時",
+          "value": 12
+        },
+        {
+          "label": "7時",
+          "value": 28
+        },
+        {
+          "label": "8時",
+          "value": 54
+        },
+        {
+          "label": "9時",
+          "value": 78
+        },
+        {
+          "label": "10時",
+          "value": 92
+        },
+        {
+          "label": "11時",
+          "value": 84
+        },
+        {
+          "label": "12時",
+          "value": 62
+        },
+        {
+          "label": "13時",
+          "value": 88
+        },
+        {
+          "label": "14時",
+          "value": 104
+        },
+        {
+          "label": "15時",
+          "value": 112
+        },
+        {
+          "label": "16時",
+          "value": 98
+        },
+        {
+          "label": "17時",
+          "value": 76
+        },
+        {
+          "label": "18時",
+          "value": 58
+        },
+        {
+          "label": "19時",
+          "value": 64
+        },
+        {
+          "label": "20時",
+          "value": 72
+        },
+        {
+          "label": "21時",
+          "value": 58
+        },
+        {
+          "label": "22時",
+          "value": 44
+        },
+        {
+          "label": "23時",
+          "value": 31
+        }
+      ],
+      "durationSec": 7,
+      "chips": [
+        {
+          "label": "15時",
+          "value": "112回"
+        },
+        {
+          "label": "10時",
+          "value": "92回"
+        }
+      ]
+    },
+    {
+      "type": "timeline",
+      "kicker": "月ごとのコミット数",
+      "headline": "3月に跳ねて、夏に沈んで、\n秋にまた伸びた一年。",
+      "note": "ビルの高さ ＝ コミット数（0起点・実比例）",
+      "series": [
+        {
+          "label": "1月",
+          "value": 82
+        },
+        {
+          "label": "2月",
+          "value": 95
+        },
+        {
+          "label": "3月",
+          "value": 140
+        },
+        {
+          "label": "4月",
+          "value": 110
+        },
+        {
+          "label": "5月",
+          "value": 98
+        },
+        {
+          "label": "6月",
+          "value": 126
+        },
+        {
+          "label": "7月",
+          "value": 88
+        },
+        {
+          "label": "8月",
+          "value": 76
+        },
+        {
+          "label": "9月",
+          "value": 132
+        },
+        {
+          "label": "10月",
+          "value": 118
+        },
+        {
+          "label": "11月",
+          "value": 104
+        },
+        {
+          "label": "12月",
+          "value": 65
+        }
+      ],
+      "durationSec": 7
+    },
+    {
+      "type": "ranking",
+      "kicker": "今年のリリース",
+      "headline": "4つの駅を、確かに通過した。",
+      "highlight": "確かに通過した。",
+      "note": "積み木の高さ ＝ 変更数",
+      "items": [
+        {
+          "label": "v2.0 メジャーアップデート",
+          "note": "3月",
+          "value": 342
+        },
+        {
+          "label": "モバイルアプリ公開",
+          "note": "6月",
+          "value": 268
+        },
+        {
+          "label": "API v3 リリース",
+          "note": "9月",
+          "value": 197
+        },
+        {
+          "label": "年末大型機能",
+          "note": "12月",
+          "value": 154
+        }
+      ],
+      "durationSec": 8
+    },
+    {
+      "type": "proportion",
+      "kicker": "PRのマージ率",
+      "headline": "開かれたPRのほとんどが、形になった。",
+      "value": 456,
+      "total": 524,
+      "ratio": 0.8702290076335878,
+      "unit": "%",
+      "durationSec": 6.5
+    },
+    {
+      "type": "biggest-day",
+      "kicker": "いちばん走った日",
+      "value": 28,
+      "unit": "COMMITS / DAY",
+      "subline": "2026年3月14日 — 平均の8.2倍。あの日、何があったんだろう。",
+      "durationSec": 6.5
+    },
+    {
+      "type": "comparison",
+      "kicker": "前年との比較",
+      "headline": "去年の自分たちを、+18% 超えた。",
+      "highlight": "+18%",
+      "value": 1234,
+      "previousValue": 1046,
+      "previousLabel": "2025",
+      "currentLabel": "2026",
+      "note": "柱の高さ ＝ 年間コミット数 ／ コーラルが増えた188回分",
+      "durationSec": 7
+    },
+    {
+      "type": "finale",
+      "kicker": "Team Replay 2026",
+      "headline": "2027年も、\n前に進もう。",
+      "subline": "1,234コミット、456のマージ、4つのリリース。\n今年もおつかれさまでした。",
+      "durationSec": 7
+    }
   ]
 };
 
-var stage = document.getElementById('stage');
-var extra = document.getElementById('overlay-extra');
-var progressEl = document.getElementById('progress');
-var sceneCount = document.getElementById('sceneCount');
-var replayBtn = document.getElementById('replay');
 var reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+window.addEventListener('error', function(e){
+  var el=document.getElementById('err'); el.style.display='block';
+  el.textContent='表示エラー: '+(e.message||e.type);
+});
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){
+  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function fmt(n){return Math.round(n).toLocaleString('en-US');}
+function clamp01(t){return Math.max(0,Math.min(1,t));}
+function easeOut(t){return 1-Math.pow(1-t,3);}
+function easeInOut(t){return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;}
+function easeBack(t){var c=1.9;return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2);}
+function seg(t,start,dur){return clamp01((t-start)/dur);}
+var seed=1234567;
+function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647;}
 
-window.addEventListener('error', function (e) {
-  var el = document.getElementById('err');
-  el.style.display = 'block';
-  el.textContent = '表示エラー: ' + (e.message || e.type);
+/* ---------------- three setup ---------------- */
+var renderer, scene, camera, sunLight;
+var districts=[];
+var clockStart=performance.now();
+
+function mat(color,opts){
+  opts=opts||{};
+  /* フラットなリソグラフ質感: 全マテリアルをベタ塗りにし、輪郭線で立体を出す */
+  var m=new THREE.MeshBasicMaterial({color:color});
+  if(opts.transparent){m.transparent=true;m.opacity=opts.opacity!=null?opts.opacity:.85;}
+  if(opts.side)m.side=opts.side;
+  return m;
+}
+function outline(mesh,opacity){
+  var e=new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry),
+    new THREE.LineBasicMaterial({color:C.ink,transparent:true,opacity:opacity!=null?opacity:.85}));
+  mesh.add(e); return mesh;
+}
+function box(parent,w,h,d,color,x,y,z,opts){
+  opts=opts||{};
+  var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color,opts));
+  m.position.set(x,y,z);
+  if(opts.ry)m.rotation.y=opts.ry; if(opts.rz)m.rotation.z=opts.rz; if(opts.rx)m.rotation.x=opts.rx;
+  if(opts.outline!==false)outline(m,opts.outlineOpacity);
+  if(opts.shadow!==false){m.castShadow=true;m.receiveShadow=true;}
+  parent.add(m); return m;
+}
+function cyl(parent,rt,rb,h,color,x,y,z,opts){
+  opts=opts||{};
+  var m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,opts.seg||28),mat(color,opts));
+  m.position.set(x,y,z);
+  if(opts.rx)m.rotation.x=opts.rx; if(opts.rz)m.rotation.z=opts.rz;
+  if(opts.outline)outline(m,.7);
+  m.castShadow=true;m.receiveShadow=true;
+  parent.add(m); return m;
+}
+function ball(parent,r,color,x,y,z,opts){
+  opts=opts||{};
+  var m=new THREE.Mesh(new THREE.SphereGeometry(r,24,18),mat(color,opts));
+  m.position.set(x,y,z);
+  if(opts.sy)m.scale.y=opts.sy; if(opts.sx)m.scale.x=opts.sx;
+  m.castShadow=true;
+  parent.add(m); return m;
+}
+function disc(parent,r,color,x,y,z,opts){
+  opts=opts||{};
+  var m=new THREE.Mesh(new THREE.CircleGeometry(r,44),mat(color,{flat:true,side:THREE.DoubleSide}));
+  m.position.set(x,y,z); parent.add(m); return m;
+}
+function ring(parent,r,tube,color,x,y,z,opts){
+  opts=opts||{};
+  var m=new THREE.Mesh(new THREE.TorusGeometry(r,tube,12,48),mat(color,opts));
+  m.position.set(x,y,z);
+  if(opts.rx)m.rotation.x=opts.rx; if(opts.ry)m.rotation.y=opts.ry;
+  parent.add(m); return m;
+}
+function shapeMesh(parent,pts,color,x,y,z,opts){
+  opts=opts||{};
+  var s=new THREE.Shape();
+  s.moveTo(pts[0][0],pts[0][1]);
+  for(var i=1;i<pts.length;i++){
+    if(pts[i].length===4)s.quadraticCurveTo(pts[i][0],pts[i][1],pts[i][2],pts[i][3]);
+    else s.lineTo(pts[i][0],pts[i][1]);
+  }
+  var m=new THREE.Mesh(new THREE.ShapeGeometry(s),mat(color,{flat:opts.flat,side:THREE.DoubleSide}));
+  m.position.set(x,y,z); parent.add(m); return m;
+}
+function ground(parent,color,y){
+  var g=new THREE.Mesh(new THREE.PlaneGeometry(90,46),mat(color));
+  g.rotation.x=-Math.PI/2; g.position.set(0,y!=null?y:-0.01,-4);
+  g.receiveShadow=false; parent.add(g); return g;
+}
+function cloud(parent,x,y,z,s,color){
+  var g=new THREE.Group(); g.position.set(x,y,z); g.scale.setScalar(s||1);
+  ball(g,1,color||0xe9dfc9,0,0,0,{sy:.55,flat:true});
+  ball(g,.72,color||0xe9dfc9,.95,.08,0,{sy:.55,flat:true});
+  ball(g,.6,color||0xe9dfc9,-.95,.05,0,{sy:.55,flat:true});
+  parent.add(g); return g;
+}
+function tree(parent,x,z,s,leaf){
+  var g=new THREE.Group(); g.position.set(x,0,z); g.scale.setScalar(s||1);
+  cyl(g,.09,.12,1.1,C.ink,0,.55,0,{seg:8});
+  ball(g,.78,leaf||C.teal,0,1.65,0);
+  ball(g,.5,leaf||C.teal,.48,1.25,.15);
+  parent.add(g); return g;
+}
+function building(parent,x,z,w,h,color,winColor){
+  var g=new THREE.Group(); g.position.set(x,0,z);
+  box(g,w,h,1.7,color,0,h/2,0);
+  var cols=Math.max(1,Math.floor(w/.62)), rows=Math.max(1,Math.floor(h/.85));
+  var winGeo=new THREE.PlaneGeometry(.3,.42);
+  var winMat=mat(winColor||C.cream,{flat:true});
+  for(var i=0;i<cols;i++)for(var j=0;j<rows;j++){
+    if(rnd()<.28)continue;
+    var win=new THREE.Mesh(winGeo,winMat);
+    win.position.set(-w/2+.42+i*.62,.62+j*.85,.87);
+    g.add(win);
+  }
+  parent.add(g); return g;
+}
+function stars(parent,count,spread,yBase,color){
+  var geo=new THREE.BufferGeometry();
+  var pos=new Float32Array(count*3);
+  for(var i=0;i<count;i++){
+    pos[i*3]=(rnd()-.5)*spread; pos[i*3+1]=yBase+rnd()*11; pos[i*3+2]=-12-rnd()*6;
+  }
+  geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  var pts=new THREE.Points(geo,new THREE.PointsMaterial({color:color||C.cream,size:.14,transparent:true,opacity:.9}));
+  parent.add(pts); return pts;
+}
+function paperPlane(parent,x,y,z,s,color){
+  var g=new THREE.Group(); g.position.set(x,y,z); g.scale.setScalar(s||1);
+  shapeMesh(g,[[0,.42],[1.7,0],[.42,-.1],[.62,-.52],[.3,-.08],[0,.42]],color||C.cream,0,0,0,{flat:true});
+  g.rotation.z=.25; parent.add(g); return g;
+}
+function bunting(parent,x1,x2,y,z){
+  var cols=[C.yellow,C.teal,C.coral,C.cream];
+  var n=16;
+  for(var i=0;i<=n;i++){
+    var t=i/n, x=x1+(x2-x1)*t, yy=y-Math.sin(t*Math.PI)*.9;
+    shapeMesh(parent,[[-.28,0],[.28,0],[0,-.62],[-.28,0]],cols[i%4],x,yy,z,{flat:true});
+  }
+  var pts=[];
+  for(var j=0;j<=24;j++){var t2=j/24;pts.push(new THREE.Vector3(x1+(x2-x1)*t2,y-Math.sin(t2*Math.PI)*.9+.02,z));}
+  var line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
+    new THREE.LineBasicMaterial({color:C.cream,transparent:true,opacity:.7}));
+  parent.add(line);
+}
+
+/* =====================================================================
+   地区ビルダー（各シーンの景色）
+   ===================================================================== */
+var BUILDERS={};
+
+/* 01 OPENING — 朝の紙の街。太陽とスカイラインが組み上がる */
+BUILDERS['opening']=function(g,data){
+  var anim={rise:[],planes:[],clouds:[]};
+  ground(g,C.sand);
+  /* 遠景の丘 */
+  shapeMesh(g,[[-26,0],[-14,5.5,-4,4.2],[6,3.2,16,5],[26,0]],C.teal,-2,0,-15);
+  shapeMesh(g,[[-26,0],[-8,3.4,4,2.6],[16,2,26,3.6],[26,0]],C.tealDeep,4,0,-12.5);
+  /* 太陽 */
+  anim.sun=disc(g,3.4,C.yellow,8.6,9.6,-11);
+  ring(g,4.05,.07,C.ink,8.6,9.6,-11);
+  /* スカイライン */
+  var cols=[C.ink,C.tealDeep,C.inkSoft,C.coral,C.ink,C.teal,C.inkSoft,C.ink,C.yellow,C.ink];
+  var hs=[5.2,7.4,4.2,8.6,6.1,9.4,5.0,7.8,4.6,6.6];
+  for(var i=0;i<10;i++){
+    var b=building(g,-13.5+i*3.0,-5.5-(i%3)*1.4,2.3,hs[i],cols[i],i===8?C.ink:C.cream);
+    b.userData.delay=i*.07; anim.rise.push(b);
+  }
+  /* 前景の道と木と街灯 */
+  box(g,44,.14,3.4,C.ink,0,.07,3.4,{outline:false});
+  for(var d=-9;d<=9;d++)box(g,1.1,.05,.22,C.cream,d*2.2,.16,3.4,{outline:false,shadow:false});
+  [-11,-6.5,6.8,11.5].forEach(function(x,i){var t=tree(g,x,1.6,.9+(i%2)*.25,i%2?C.teal:C.coral);t.userData.delay=.5+i*.1;anim.rise.push(t);});
+  anim.clouds.push(cloud(g,-9,11.4,-9,1.15),cloud(g,2.5,12.6,-10,.85),cloud(g,13,12,-9,1.0));
+  anim.planes.push(paperPlane(g,-3.5,10.6,-2,1.5,C.coral),paperPlane(g,4.5,11.8,-3,1.1,C.tealDeep));
+  ring(g,.55,.13,C.coral,14.6,7.4,-2);
+  ball(g,.42,C.yellow,12.8,5.6,-1.5);
+  return {update:function(t,now){
+    anim.rise.forEach(function(o){
+      var p=easeBack(seg(t,.25+o.userData.delay,.9));
+      o.scale.y=Math.max(.001,p);
+    });
+    var sp=easeBack(seg(t,.1,1.1));
+    anim.sun.scale.setScalar(Math.max(.001,sp));
+    anim.clouds.forEach(function(c,i){c.position.x+=Math.sin(now*.00022+i*2)*.0035;});
+    anim.planes.forEach(function(p,i){
+      p.position.y+=Math.sin(now*.0016+i*2.4)*.006;
+      p.rotation.z=.25+Math.sin(now*.0011+i)*.14;
+    });
+  }};
+};
+
+/* 02 BIG NUMBER — 夜空のドット壁。1ドット=1コミット、ドット数=値 */
+BUILDERS['big-number']=function(g,data){
+  ground(g,0x0d1730);
+  stars(g,180,52,3,C.cream);
+  disc(g,1.5,C.cream,-12.5,11.6,-12);           /* 月 */
+  disc(g,1.32,0x14213d,-11.9,11.85,-11.9);
+  shapeMesh(g,[[-26,0],[-12,3.4,0,2.4],[12,1.8,26,3.2],[26,0]],0x0d1730,0,0,-13);
+  cloud(g,10.5,12,-10,.9,C.inkSoft); cloud(g,-6,13,-11,.7,C.inkSoft);
+  ring(g,.8,.16,C.teal,13,4.6,-3,{ry:.5});
+  ring(g,.5,.12,C.coral,-13.4,5.4,-3,{ry:-.4});
+  var TOTAL=Math.max(0,Math.round(data.value||0));
+  var COLS=41,ROWS=Math.max(1,Math.ceil(TOTAL/COLS));
+  var yStep=ROWS<=31?.37:11.1/ROWS;
+  var geo=new THREE.CircleGeometry(.165,18);
+  var inst=new THREE.InstancedMesh(geo,new THREE.MeshBasicMaterial({}),TOTAL);
+  var palette=[new THREE.Color(C.yellow),new THREE.Color(C.teal),new THREE.Color(C.coral),new THREE.Color(C.cream)];
+  var dummy=new THREE.Object3D(), order=[];
+  for(var i=0;i<TOTAL;i++){
+    var col=i%COLS,row=Math.floor(i/COLS);
+    order.push({x:-10.4+col*.52,y:11.6-row*yStep,
+      c:palette[rnd()<.52?0:(rnd()<.55?1:(rnd()<.6?2:3))],
+      delay:(col/COLS)*.55+(row/ROWS)*.45});
+    inst.setColorAt(i,order[i].c);
+  }
+  inst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  g.add(inst);
+  var countEl=null;
+  return {update:function(t){
+    var p=easeInOut(seg(t,.5,3.4));
+    var shown=Math.floor(p*TOTAL);
+    for(var i=0;i<TOTAL;i++){
+      var o=order[i];
+      var lp=clamp01((p*1.25-o.delay*1.0)/.18);
+      var s=lp<=0?0.001:easeBack(lp);
+      dummy.position.set(o.x,o.y,-6.5);
+      dummy.scale.setScalar(Math.max(.001,s));
+      dummy.rotation.set(0,0,0);
+      dummy.updateMatrix();
+      inst.setMatrixAt(i,dummy.matrix);
+    }
+    inst.instanceMatrix.needsUpdate=true;
+    if(!countEl)countEl=document.getElementById('bigCount');
+    if(countEl)countEl.textContent=fmt(shown);
+  }};
+};
+
+/* 03 CALENDAR — 棚田のヒートマップ。365日が波打って満ちる */
+BUILDERS['heatmap']=function(g,data){
+  ground(g,C.tealDeep);
+  shapeMesh(g,[[-26,0],[-16,7,-6,5.4],[6,4,18,6.4],[26,0]],C.teal,0,0,-15);
+  shapeMesh(g,[[-26,0],[-10,4.2,2,3.2],[14,2.4,26,4],[26,0]],0x07805f,2,0,-12);
+  disc(g,2.1,C.yellow,13.2,11.6,-11);
+  ring(g,2.55,.06,C.ink,13.2,11.6,-11);
+  cloud(g,8,12.4,-10,1); cloud(g,-3,13.2,-11,.75);
+  [-13.5,-11.8,12.6,14.2].forEach(function(x,i){tree(g,x,1.8,1+(i%2)*.3,i%2?C.yellow:C.teal);});
+  /* 52週 × 7日 タイル */
+  var WEEKS=52,DAYS=7,board=new THREE.Group();
+  board.position.set(0,6.9,-4); board.scale.setScalar(1.18); board.rotation.x=-.14;
+  g.add(board);
+  box(board,WEEKS*.365+.7,DAYS*.365+.7,.28,C.cream,0,0,-.22,{outlineOpacity:.9});
+  var levels=[0xe3dccb,0x9fe8cf,0x3fd9ae,0x06b889,0x067a5c];
+  var tileGeo=new THREE.BoxGeometry(.3,.3,.16);
+  var inst=new THREE.InstancedMesh(tileGeo,new THREE.MeshBasicMaterial({}),WEEKS*DAYS);
+  inst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  var tiles=[],activeDays=0;
+  /* data.daily（日別値、364件以上）があれば実データで濃淡を付ける。
+     無ければサンプル用の決定的な疑似パターン（シード固定）で描く */
+  var daily=(data.daily&&data.daily.length>=WEEKS*DAYS)?data.daily:null;
+  var maxDaily=daily?Math.max.apply(null,daily):0;
+  for(var w=0;w<WEEKS;w++)for(var d=0;d<DAYS;d++){
+    var lv;
+    if(daily){
+      var dv=daily[w*DAYS+d]||0;
+      lv=dv<=0?0:(dv<=maxDaily*.25?1:(dv<=maxDaily*.5?2:(dv<=maxDaily*.75?3:4)));
+    }else{
+      var weekend=(d===0||d===6);
+      var marchBoost=Math.exp(-Math.pow(w-11,2)/18)*.55;
+      var sepBoost=Math.exp(-Math.pow(w-37,2)/14)*.4;
+      var v=rnd()*.85+marchBoost+sepBoost-(weekend?.42:0);
+      lv=v<.08?0:(v<.34?1:(v<.62?2:(v<.92?3:4)));
+    }
+    if(lv>0)activeDays++;
+    tiles.push({x:-WEEKS*.365/2+.18+w*.365,y:DAYS*.365/2-.18-d*.365,lv:lv,w:w});
+    inst.setColorAt(w*DAYS+d,new THREE.Color(levels[lv]));
+  }
+  var peakIdx=11*DAYS+5; /* 3月中旬 */
+  if(daily){peakIdx=0;for(var pi=1;pi<WEEKS*DAYS;pi++)if((daily[pi]||0)>(daily[peakIdx]||0))peakIdx=pi;}
+  inst.setColorAt(peakIdx,new THREE.Color(C.coral));
+  board.add(inst);
+  var peakRing=ring(board,.34,.05,C.coral,tiles[peakIdx].x,tiles[peakIdx].y,.25);
+  var dummy=new THREE.Object3D();
+  var labels=[];
+  for(var m=0;m<12;m++){
+    labels.push({html:'<span class="pl">'+(m+1)+'月</span>',
+      pos:new THREE.Vector3((-WEEKS*.365/2+.6+m*(WEEKS*.365/12))*1.18,4.55,-3.4)});
+  }
+  var peak=data.peak||{};
+  labels.push({html:'<span class="pl">最も濃い日</span>'+esc(peak.label||'')+(peak.value!=null?' · '+fmt(peak.value)+'回':''),cls:'tag',
+    pos:new THREE.Vector3(tiles[peakIdx].x*1.18,6.9+tiles[peakIdx].y*1.18+1.25,-3.6)});
+  var statEl=null;
+  return {labels:labels,update:function(t,now){
+    for(var i=0;i<tiles.length;i++){
+      var tl=tiles[i];
+      var lp=seg(t,.5+tl.w*.045,.55);
+      var s=easeBack(lp);
+      dummy.position.set(tl.x,tl.y,0);
+      dummy.scale.set(Math.max(.001,s),Math.max(.001,s),1);
+      dummy.rotation.set(0,0,0); dummy.updateMatrix();
+      inst.setMatrixAt(i,dummy.matrix);
+    }
+    inst.instanceMatrix.needsUpdate=true;
+    var pp=seg(t,3.1,.6);
+    peakRing.scale.setScalar(Math.max(.001,pp)*(1+Math.sin(now*.005)*.14));
+    peakRing.material=mat(C.coral);
+    if(!statEl)statEl=document.getElementById('activeDays');
+    if(statEl)statEl.textContent=fmt(activeDays*Math.min(1,seg(t,.6,2.8)));
+  }};
+};
+
+/* 04 ACTIVITY CLOCK — 黄色い空の時計塔。24時間の放射バー */
+BUILDERS['activity-clock']=function(g,data){
+  ground(g,C.ink);
+  disc(g,2.2,C.cream,-14.5,12.3,-13);
+  shapeMesh(g,[[-26,0],[-14,4.6,-2,3.4],[10,2.6,26,4.4],[26,0]],C.coral,3,0,-13.5);
+  var skyline=[2.6,3.8,3.1,4.4,3.4,2.8,4.1,3.2];
+  for(var i=0;i<8;i++)building(g,-15+i*4.3,-8,3.1,skyline[i],C.ink,C.yellow);
+  cloud(g,-10,12.6,-10,.9); cloud(g,12.5,12.2,-10,.8);
+  var cx=4.6,cy=6.1;
+  var face=disc(g,5.35,C.cream,cx,cy,-4.6);
+  ring(g,5.35,.14,C.ink,cx,cy,-4.5);
+  for(var h=0;h<24;h++){
+    var a=h/24*Math.PI*2;
+    var tick=box(g,.09,h%6===0?.62:.34,.05,C.ink,
+      cx+Math.sin(a)*4.92,cy+Math.cos(a)*4.92,-4.42,{outline:false,shadow:false});
+    tick.rotation.z=-a;
+  }
+  var HOURS=[];
+  for(var hi=0;hi<24;hi++)HOURS.push((data.series&&data.series[hi]&&data.series[hi].value)||0);
+  var maxH=Math.max.apply(null,HOURS)||1;
+  var peakHour=HOURS.indexOf(Math.max.apply(null,HOURS));
+  var bars=[];
+  for(var h2=0;h2<24;h2++){
+    var ang=h2/24*Math.PI*2;
+    var len=.35+(HOURS[h2]/maxH)*3.9;
+    var col=h2<6?C.inkSoft:(h2<11?C.teal:(h2<17?C.yellow:(h2<21?C.coral:C.inkSoft)));
+    var pivot=new THREE.Group();
+    pivot.position.set(cx,cy,-4.35); pivot.rotation.z=-ang;
+    var bar=box(pivot,.52,len,.34,col,0,len/2+.55,0);
+    if(h2===peakHour)outline(bar,1);
+    g.add(pivot);
+    bars.push({pivot:pivot,bar:bar,len:len,hour:h2});
+  }
+  var hand=new THREE.Group(); hand.position.set(cx,cy,-4.1);
+  box(hand,.13,4.7,.1,C.coral,0,2.1,0,{outline:false});
+  ball(hand,.34,C.ink,0,0,0);
+  g.add(hand);
+  var labels=[
+    {html:'<span class="pv">0時</span>',pos:new THREE.Vector3(cx,cy+6.15,-4)},
+    {html:'<span class="pv">6時</span>',pos:new THREE.Vector3(cx+6.2,cy,-4)},
+    {html:'<span class="pv">12時</span>',pos:new THREE.Vector3(cx,cy-6.15,-4)},
+    {html:'<span class="pv">18時</span>',pos:new THREE.Vector3(cx-6.2,cy,-4)},
+    {html:'<span class="pl">ピーク</span>'+peakHour+'時 · '+fmt(HOURS[peakHour])+'回',cls:'tag yellow',
+     pos:new THREE.Vector3(cx+Math.sin(peakHour/24*Math.PI*2)*5.6,cy+Math.cos(peakHour/24*Math.PI*2)*5.6,-4)}
+  ];
+  return {labels:labels,update:function(t){
+    var sweep=easeInOut(seg(t,.6,3.6));
+    hand.rotation.z=-sweep*Math.PI*2;
+    bars.forEach(function(b){
+      var on=seg(t,.6+(b.hour/24)*3.6,.45);
+      var s=Math.max(.001,easeBack(on));
+      b.bar.scale.y=s;
+      b.bar.position.y=(b.len*s)/2+.55;
+    });
+  }};
+};
+
+/* 05 TIMELINE — 夕焼けのバー都市。ビルの高さ＝月別コミット */
+BUILDERS['timeline']=function(g,data){
+  ground(g,C.ink);
+  disc(g,3.1,C.yellow,-11.5,8.8,-12);
+  ring(g,3.7,.07,C.cream,-11.5,8.8,-12);
+  shapeMesh(g,[[-26,0],[-12,4,2,3],[14,2.2,26,3.6],[26,0]],0xc9335c,0,0,-14);
+  cloud(g,7,12,-10,1,C.coralPale); cloud(g,-4,13,-11,.75,C.coralPale); cloud(g,13.5,10.8,-10,.8,C.coralPale);
+  var MONTHS=data.series||[];
+  var maxV=MONTHS.reduce(function(a,m){return Math.max(a,m.value||0);},0)||1;
+  var avg=MONTHS.length?MONTHS.reduce(function(a,m){return a+(m.value||0);},0)/MONTHS.length:0;
+  var cols=[C.ink,C.tealDeep,C.coral,C.inkSoft,C.teal,C.yellow,C.ink,C.inkSoft,C.tealDeep,C.ink,C.teal,C.inkSoft];
+  var bars=[],labels=[];
+  MONTHS.forEach(function(m,i){
+    var h=m.value/maxV*7.4;
+    var x=(i-(MONTHS.length-1)/2)*2.2;
+    var b=building(g,x,-3.5,1.72,h,cols[i],m.value===maxV?C.cream:(cols[i]===C.yellow?C.ink:C.cream));
+    b.userData={delay:i*.11};
+    bars.push(b);
+    labels.push({html:'<span class="pv">'+m.value+'</span><span class="pl">'+m.label+'</span>',
+      cls:m.value===maxV?'peak':'',pos:new THREE.Vector3(x,h+.85,-3.2)});
+  });
+  /* 平均ライン（点線） */
+  var avgY=avg/maxV*7.4, avgGroup=new THREE.Group(); g.add(avgGroup);
+  for(var x=-13.4;x<13.4;x+=.85)
+    box(avgGroup,.52,.09,.09,C.cream,x,avgY,-2.35,{outline:false,shadow:false});
+  labels.push({html:'平均 '+fmt(avg)+' / 月',cls:'avg',pos:new THREE.Vector3(11.2,avgY+.62,-2.2)});
+  box(g,46,.14,3.2,0x0d1730,0,.07,2.6,{outline:false});
+  for(var d=-10;d<=10;d++)box(g,1,.05,.2,C.yellow,d*2.1,.16,2.6,{outline:false,shadow:false});
+  [-14.6,14.6].forEach(function(x){tree(g,x,1.2,1.05,C.teal);});
+  return {labels:labels,update:function(t){
+    bars.forEach(function(b){
+      b.scale.y=Math.max(.001,easeBack(seg(t,.4+b.userData.delay,1.0)));
+    });
+    avgGroup.children.forEach(function(s,i){
+      s.visible=seg(t,1.9+i*.035,.01)>0;
+    });
+  }};
+};
+
+/* 06 RANKING — 黄色い草原を走るリリース列車。積み木の高さ＝変更数 */
+BUILDERS['ranking']=function(g,data){
+  ground(g,C.yellow);
+  shapeMesh(g,[[-26,0],[-15,6.4,-5,4.8],[5,3.6,17,5.6],[26,0]],C.teal,-2,0,-15);
+  shapeMesh(g,[[-26,0],[-9,3.8,3,2.8],[15,2,26,3.4],[26,0]],C.tealDeep,4,0,-12);
+  disc(g,2.3,C.coral,12.8,11.4,-11);
+  ring(g,2.8,.06,C.ink,12.8,11.4,-11);
+  cloud(g,-10,12.2,-10,1); cloud(g,3,13,-11,.8);
+  [-14,-12.2,13.8].forEach(function(x,i){tree(g,x,2.4,1.1,i%2?C.tealDeep:C.coral);});
+  /* 曲がりくねった線路 */
+  var curve=new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-16,.12,3.6),new THREE.Vector3(-9,.12,-.6),
+    new THREE.Vector3(-2.5,.12,2.6),new THREE.Vector3(4,.12,-1.2),
+    new THREE.Vector3(10.5,.12,2.2),new THREE.Vector3(16,.12,-.4)]);
+  for(var i=0;i<=64;i++){
+    var p=curve.getPoint(i/64),tan=curve.getTangent(i/64);
+    var segm=box(g,1.05,.1,1.5,C.ink,p.x,.06,p.z,{outline:false,shadow:false});
+    segm.rotation.y=-Math.atan2(tan.z,tan.x);
+    if(i%4===0){
+      var dash=box(g,.5,.06,.18,C.cream,p.x,.14,p.z,{outline:false,shadow:false});
+      dash.rotation.y=segm.rotation.y;
+    }
+  }
+  /* 駅と積み木タワー */
+  var RELEASES=data.items||[];
+  var maxRelease=RELEASES.reduce(function(a,r){return Math.max(a,r.value||0);},0)||1;
+  var stationT=RELEASES.length===4?[.1,.37,.64,.9]
+    :RELEASES.map(function(_,i){return RELEASES.length<2?.5:.1+.8*i/(RELEASES.length-1);});
+  var towerCols=[C.coral,C.tealDeep,C.ink,C.teal];
+  var towers=[],labels=[];
+  RELEASES.forEach(function(r,idx){
+    var p=curve.getPoint(stationT[idx]);
+    var base=new THREE.Group(); base.position.set(p.x,0,p.z-2.3); g.add(base);
+    cyl(base,1.15,1.3,.35,C.cream,0,.17,0,{outline:true});
+    var blocks=Math.max(1,Math.round((r.value||0)/maxRelease*9));
+    var stack=[];
+    for(var b=0;b<blocks;b++){
+      var blk=box(base,1.25-b*.055,.62,1.25-b*.055,
+        b===blocks-1?C.yellow:towerCols[idx],0,.66+b*.64,0);
+      blk.rotation.y=(b%2? .1:-.08);
+      stack.push(blk);
+    }
+    var flagPole=cyl(base,.045,.045,1.7,C.ink,.75,.66+blocks*.64+.7,0,{seg:8});
+    shapeMesh(base,[[0,0],[1.05,-.3],[0,-.62],[0,0]],C.coral,.78,.66+blocks*.64+1.45,0,{flat:true});
+    towers.push({stack:stack,idx:idx});
+    labels.push({html:'<span class="pl">'+esc(r.note||'')+(r.value!=null?' · '+fmt(r.value)+' changes':'')+'</span>'+esc(r.label),cls:'tag',
+      pos:new THREE.Vector3(p.x,.9+blocks*.64+1.7,p.z-2.3)});
+  });
+  /* 列車 */
+  var train=new THREE.Group(); g.add(train);
+  box(train,2.3,1.05,1.25,C.yellow,0,.95,0);
+  box(train,2.42,.3,1.35,C.coral,0,1.62,0);
+  box(train,.8,.62,1.1,C.coral,-1.45,.82,0);
+  [-.75,.75].forEach(function(x){[-.55,.55].forEach(function(z){
+    var w=cyl(train,.34,.34,.18,C.ink,x,.34,z,{seg:18}); w.rotation.x=Math.PI/2;
+  });});
+  [-.62,0,.62].forEach(function(x){box(train,.42,.46,.05,C.cream,x,1.08,.65,{outline:false,shadow:false});});
+  ball(train,.2,C.yellow,-1.95,.95,0);
+  return {labels:labels,update:function(t,now){
+    towers.forEach(function(tw){
+      tw.stack.forEach(function(blk,b){
+        var s=easeBack(seg(t,.7+tw.idx*.85+b*.09,.5));
+        blk.scale.setScalar(Math.max(.001,s));
+      });
+    });
+    var tp=easeInOut(seg(t,.5,5.2))*.94+.02;
+    var p=curve.getPoint(tp),tan=curve.getTangent(tp);
+    train.scale.setScalar(1.3);train.position.set(p.x,.12+Math.abs(Math.sin(now*.012))*.045,p.z+.85);
+    train.rotation.y=-Math.atan2(tan.z,tan.x)+Math.PI;
+    document.querySelectorAll('.rank-row').forEach(function(row,i){
+      row.classList.toggle('on',t>.8+i*.85);
+    });
+  }};
+};
+
+/* 07 PROPORTION — ティールの海に浮かぶドーナツ。割合が満ちる */
+BUILDERS['proportion']=function(g,data){
+  ground(g,0x05b98c);
+  disc(g,2.6,C.yellow,12.6,11.6,-12);
+  shapeMesh(g,[[-26,3.4],[-14,6.4,-4,5],[6,3.6,16,5.6],[26,3.4],[26,0],[-26,0]],C.tealDeep,0,0,-14);
+  cloud(g,-11,12.4,-10,1); cloud(g,5,13.2,-11,.8);
+  /* 波 */
+  var waves=[];
+  for(var i=0;i<9;i++){
+    var w=box(g,1.7,.07,.3,C.cream,-15+i*3.8,.06,3.4+(i%3)*1.9,{outline:false,shadow:false});
+    waves.push(w);
+  }
+  /* 小舟 */
+  var boat=new THREE.Group(); boat.position.set(-13.8,.35,2.6); g.add(boat);
+  shapeMesh(boat,[[-1.5,.5],[1.5,.5],[1,-.45],[-1,-.45],[-1.5,.5]],C.coral,0,0,0);
+  cyl(boat,.05,.05,2.2,C.ink,0,1.5,0,{seg:8});
+  shapeMesh(boat,[[.08,2.5],[.08,.75],[1.35,.75],[.08,2.5]],C.cream,0,0,.05,{flat:true});
+  ring(g,.85,.22,C.coral,11.8,2.2,1,{rx:.4});
+  ring(g,.6,.18,C.yellow,-14.6,9.6,-2,{ry:.5});
+  /* ドーナツ: 100セグメント、割合の分だけ満ちる */
+  var ratio=data.ratio!=null?data.ratio:((data.total)?(data.value||0)/data.total:0);
+  ratio=Math.max(0,Math.min(1,ratio));
+  var filledSegs=Math.round(ratio*100);
+  var cx=5.4,cy=6.4,R=3.9,segs=[];
+  ring(g,R,.62,C.cream,cx,cy,-5.2);
+  for(var s=0;s<100;s++){
+    var a=s/100*Math.PI*2;
+    var segm=box(g,.5,.95,.72,s<filledSegs?C.ink:C.cream,
+      cx+Math.sin(a)*R,cy+Math.cos(a)*R,-4.9,{outline:s<filledSegs});
+    segm.rotation.z=-a;
+    segs.push(segm);
+  }
+  disc(g,2.95,C.cream,cx,cy,-5.05);
+  var pctEl=null;
+  return {update:function(t,now){
+    var p=easeInOut(seg(t,.6,3.2));
+    var filled=p*filledSegs;
+    segs.forEach(function(segm,i){
+      var on=i<filledSegs?clamp01(filled-i):seg(t,.4+i*.012,.4);
+      segm.scale.setScalar(Math.max(.001,easeBack(on)));
+    });
+    waves.forEach(function(w,i){w.position.x+=Math.sin(now*.0016+i*1.4)*.008;});
+    boat.position.y=.35+Math.sin(now*.0018)*.18;
+    boat.rotation.z=Math.sin(now*.0015)*.06;
+    if(!pctEl)pctEl=document.getElementById('pctCount');
+    if(pctEl)pctEl.textContent=Math.round(p*ratio*100);
+  }};
+};
+
+/* 08 BIGGEST DAY — 祭りの夜。花火で最大の日を祝う */
+BUILDERS['biggest-day']=function(g,data){
+  ground(g,0x0d1730);
+  stars(g,220,54,4,C.cream);
+  disc(g,1.35,C.yellow,13,12,-12);
+  var hs=[4.2,6,3.6,5.4,4.4,6.4,3.8,5];
+  for(var i=0;i<8;i++)building(g,-15.4+i*4.4,-8,3.2,hs[i],0x0d1730,C.yellow);
+  /* 屋台 */
+  [-10.5,-3.5,3.5,10.5].forEach(function(x,i){
+    box(g,3.4,1.9,1.8,C.cream,x,.95,-2.5);
+    var roof=box(g,3.9,.24,2.3,[C.coral,C.teal,C.yellow,C.coral][i],x,2.15,-2.5);
+    roof.rotation.z=i%2?.07:-.07;
+    box(g,3.4,.5,.06,[C.coral,C.teal,C.yellow,C.coral][i],x,1.55,-1.56,{outline:false});
+  });
+  bunting(g,-14,14,5.6,-1.2);
+  /* 花火 */
+  var bursts=[];
+  var burstDefs=[
+    {x:-8.5,y:11.5,c:C.coral,start:.7},{x:7.5,y:12.3,c:C.yellow,start:1.5},
+    {x:-2,y:13,c:C.teal,start:2.3},{x:11,y:9.6,c:C.teal,start:3.1},
+    {x:-12,y:9.2,c:C.yellow,start:3.8},{x:2.5,y:11,c:C.coral,start:4.4}];
+  burstDefs.forEach(function(def){
+    var N=110,pos=new Float32Array(N*3),dirs=[];
+    for(var i=0;i<N;i++){
+      var th=rnd()*Math.PI*2,ph=Math.acos(2*rnd()-1),sp=.75+rnd()*.5;
+      dirs.push({x:Math.sin(ph)*Math.cos(th)*sp,y:Math.cos(ph)*sp*.82,z:Math.sin(ph)*Math.sin(th)*sp*.4});
+    }
+    var geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+    var pts=new THREE.Points(geo,new THREE.PointsMaterial({color:def.c,size:.22,transparent:true,opacity:0}));
+    pts.position.set(def.x,def.y,-6);
+    g.add(pts);
+    bursts.push({pts:pts,dirs:dirs,def:def});
+  });
+  var numEl=null;
+  return {update:function(t){
+    bursts.forEach(function(b){
+      var lt=(t-b.def.start)%3.4;
+      var pos=b.pts.geometry.attributes.position.array;
+      if(lt<0||lt>1.9){b.pts.material.opacity=0;return;}
+      var r=easeOut(clamp01(lt/1.15))*3.6;
+      for(var i=0;i<b.dirs.length;i++){
+        pos[i*3]=b.dirs[i].x*r;
+        pos[i*3+1]=b.dirs[i].y*r-Math.pow(Math.max(0,lt-.55),2)*1.15;
+        pos[i*3+2]=b.dirs[i].z*r;
+      }
+      b.pts.geometry.attributes.position.needsUpdate=true;
+      b.pts.material.opacity=lt<.12?lt/.12:Math.max(0,1-(lt-1.05)/.85);
+    });
+    if(!numEl)numEl=document.getElementById('dayCount');
+    if(numEl)numEl.textContent=Math.round((data.value||0)*easeOut(seg(t,.7,1.6)));
+  }};
+};
+
+/* 09 COMPARISON — 方眼紙の上、前年と今年の柱が競う */
+BUILDERS['comparison']=function(g,data){
+  ground(g,C.sand);
+  /* 方眼紙の壁 */
+  var wall=box(g,34,15,.2,C.cream,1,7.2,-9,{outline:false,shadow:false});
+  for(var gx=-15;gx<=17;gx+=2)box(g,.045,15,.04,0xd8cfb8,gx,7.2,-8.85,{outline:false,shadow:false});
+  for(var gy=0;gy<=14;gy+=2)box(g,34,.045,.04,0xd8cfb8,1,gy+.2,-8.85,{outline:false,shadow:false});
+  box(g,30,.14,.14,C.ink,1,.35,-3.4,{outline:false});
+  var currentValue=data.value||0, previousValue=data.previousValue||0;
+  var diff=currentValue-previousValue;
+  var yoyPct=previousValue?Math.round(diff/previousValue*100):0;
+  var scale=9/(Math.max(currentValue,previousValue)||1);
+  function column(x,value,color,extraValue){
+    var grp=new THREE.Group(); grp.position.set(x,0,-3.4); g.add(grp);
+    var mainH=(value-(extraValue||0))*scale;
+    var main=box(grp,3.4,mainH,2.6,color,0,mainH/2+.4,0);
+    for(var y=100;y<value-(extraValue||0);y+=100)
+      box(grp,3.46,.07,2.66,C.cream,0,y*scale+.4,0,{outline:false,shadow:false});
+    var extra=null;
+    if(extraValue){
+      var eh=extraValue*scale;
+      extra=box(grp,3.4,eh,2.6,C.coral,0,mainH+eh/2+.4,0);
+    }
+    return {grp:grp,main:main,mainH:mainH,extra:extra};
+  }
+  var colA=column(-3.4,previousValue,C.tealDeep,0);
+  var colB=column(4.6,currentValue,C.ink,diff>0?diff:0);
+  /* 増えた分を運ぶドット */
+  var dots=[];
+  for(var i=0;i<26;i++){
+    var d=ball(g,.17,[C.coral,C.yellow,C.teal][i%3],0,0,-2);
+    d.userData.off=i/26; dots.push(d);
+  }
+  var arrow=shapeMesh(g,[[0,0],[1.15,.55],[0,1.1],[0,0]],C.coral,8.6,8.6,-3,{flat:true});
+  var labels=[
+    {html:'<span class="pl">'+esc(data.previousLabel||'')+'</span>'+fmt(previousValue),cls:'tag',pos:new THREE.Vector3(-3.4,previousValue*scale+1.5,-3)},
+    {html:'<span class="pl">'+esc(data.currentLabel||'')+'</span>'+fmt(currentValue),cls:'tag yellow',pos:new THREE.Vector3(4.6,currentValue*scale+1.6,-3)},
+    {html:'<span class="pl">増えた分</span>'+(diff>=0?'+':'')+fmt(diff),cls:'tag',pos:new THREE.Vector3(8.9,previousValue*scale+Math.abs(diff)*scale/2+.4,-3)}
+  ];
+  var pctEl=null;
+  return {labels:labels,update:function(t,now){
+    var pa=easeOut(seg(t,.5,1.6)),pb=easeOut(seg(t,1.1,1.8));
+    colA.grp.scale.y=Math.max(.001,pa);
+    colB.main.scale.y=Math.max(.001,pb);
+    colB.main.position.y=colB.mainH*pb/2+.4;
+    colB.grp.children.forEach(function(ch){
+      if(ch!==colB.main&&ch!==colB.extra)ch.visible=pb>.92;
+    });
+    var pe=easeBack(seg(t,2.9,1.0));
+    if(colB.extra){
+      colB.extra.scale.y=Math.max(.001,pe);
+      colB.extra.position.y=colB.mainH+(diff*scale*Math.max(.001,pe))/2+.4;
+      colB.extra.visible=pe>0;
+    }
+    arrow.scale.setScalar(diff>0?Math.max(.001,easeBack(seg(t,3.4,.6))):.001);
+    dots.forEach(function(d,i){
+      var lt=((t*.24)+d.userData.off)%1;
+      var fly=seg(t,1.4,3.4)>0&&t<5.4;
+      d.visible=fly;
+      if(!fly)return;
+      var x=-3.4+(4.6+3.4)*lt;
+      var y=previousValue*scale+1.1+Math.sin(lt*Math.PI)*2.6;
+      d.position.set(x,y,-1.9);
+    });
+    if(!pctEl)pctEl=document.getElementById('yoyCount');
+    if(pctEl)pctEl.textContent=(yoyPct>=0?'+':'')+Math.round(yoyPct*easeOut(seg(t,2.9,1.2)))+'%';
+  }};
+};
+
+/* 10 FINALE — 全地区を一望する夜明けのパノラマ */
+BUILDERS['finale']=function(g,data){
+  ground(g,0x0d1730);
+  stars(g,200,56,5,C.cream);
+  disc(g,3.2,C.yellow,-12.5,11.8,-14);
+  ring(g,3.95,.08,C.coral,-12.5,11.8,-14);
+  shapeMesh(g,[[-28,0],[-16,5.6,-6,4.2],[6,3.2,18,5],[28,0]],C.tealDeep,0,0,-13);
+  /* ミニ地区たち: 街・時計・ドーナツ・丘・列車 */
+  var cols=[C.ink,C.coral,C.tealDeep,C.inkSoft,C.teal,C.ink,C.yellow,C.inkSoft];
+  var hs=[3.8,5.6,4.4,6.6,5,7.2,4.2,5.8];
+  for(var i=0;i<8;i++)building(g,-16+i*2.55,-6.5,2,hs[i],cols[i],cols[i]===C.yellow?C.ink:C.cream);
+  ring(g,1.7,.42,C.teal,7.6,4.6,-5.5);
+  disc(g,1.28,C.cream,7.6,4.6,-5.55);
+  ring(g,1.55,.16,C.cream,12.6,5.4,-5.5);
+  var hand=box(g,.12,1.35,.08,C.coral,12.6,5.95,-5.35,{outline:false});
+  hand.rotation.z=-.7;
+  [-13,-9.5,10,14.5].forEach(function(x,i){tree(g,x,1.6,1.05,i%2?C.teal:C.coral);});
+  box(g,48,.14,3,0x0d1730,0,.07,3.2,{outline:false});
+  for(var d=-11;d<=11;d++)box(g,1,.05,.2,C.cream,d*2.1,.16,3.2,{outline:false,shadow:false});
+  bunting(g,-15,15,7.6,-2.2);
+  cloud(g,-11,12.4,-10,.95,C.inkSoft); cloud(g,11.5,12.8,-10,.85,C.inkSoft);
+  /* 紙吹雪 */
+  var N=240;
+  var confetti=new THREE.InstancedMesh(new THREE.PlaneGeometry(.3,.18),
+    new THREE.MeshBasicMaterial({side:THREE.DoubleSide}),N);
+  confetti.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  var pieces=[],palette=[C.yellow,C.teal,C.coral,C.cream];
+  for(var i2=0;i2<N;i2++){
+    pieces.push({x:(rnd()-.5)*34,y:rnd()*14,z:-4+rnd()*7,ph:rnd()*Math.PI*2,sp:.55+rnd()*.8});
+    confetti.setColorAt(i2,new THREE.Color(palette[i2%4]));
+  }
+  g.add(confetti);
+  var dummy=new THREE.Object3D();
+  return {update:function(t,now){
+    var fall=seg(t,.4,.8);
+    pieces.forEach(function(p,i){
+      var y=14-(((now*.001*p.sp)+p.ph)%14);
+      dummy.position.set(p.x+Math.sin(now*.0016+p.ph)*.7,y,p.z);
+      dummy.rotation.set(now*.002+p.ph,now*.0017+p.ph,p.ph);
+      dummy.scale.setScalar(Math.max(.001,fall));
+      dummy.updateMatrix();
+      confetti.setMatrixAt(i,dummy.matrix);
+    });
+    confetti.instanceMatrix.needsUpdate=true;
+  }};
+};
+
+/* =====================================================================
+   シーン定義（型ごとの景色メタ＋DOMタイポグラフィ生成）
+   景色・カメラ・空は型ごとにプレイヤーが持ち、文言と数字は spec から取る
+   ===================================================================== */
+var META={
+ 'opening':        {name:"OPENING", jp:"朝の紙の街", dur:5.5, sky:0xf4efe6, tone:"light", wipe:"#ffd23f", cam:[0,4.4,24], tgt:[0,6.1,0], layout:"left"},
+ 'big-number':     {name:"COMMITS", jp:"夜空のドット壁", dur:6.5, sky:0x14213d, tone:"dark", wipe:"#06d6a0", cam:[0,6,26], tgt:[0,5.8,0], layout:"center"},
+ 'heatmap':        {name:"CALENDAR", jp:"棚田のヒートマップ", dur:7, sky:0xd9f2e7, tone:"light", wipe:"#ef476f", cam:[0,5.2,25], tgt:[0,6.3,0], layout:"top"},
+ 'activity-clock': {name:"ACTIVITY CLOCK", jp:"黄色い空の時計塔", dur:7, sky:0xffd23f, tone:"light", wipe:"#14213d", cam:[-1,4.6,26], tgt:[.6,6.4,0], layout:"left"},
+ 'timeline':       {name:"MONTHLY", jp:"夕焼けのバー都市", dur:7, sky:0xef476f, tone:"dark", wipe:"#ffd23f", cam:[0,6.4,27], tgt:[0,4.6,0], layout:"top"},
+ 'ranking':        {name:"RELEASES", jp:"リリース列車の旅", dur:8, sky:0xf4efe6, tone:"light", wipe:"#06d6a0", cam:[-2,7,27], tgt:[-1.4,3.8,0], layout:"top"},
+ 'proportion':     {name:"MERGE RATE", jp:"ティールの海", dur:6.5, sky:0x06d6a0, tone:"light", wipe:"#ffd23f", cam:[-1,6.2,25], tgt:[.8,5.9,0], layout:"left"},
+ 'biggest-day':    {name:"BIGGEST DAY", jp:"祭りの夜", dur:6.5, sky:0x14213d, tone:"dark", wipe:"#ef476f", cam:[0,5.6,25], tgt:[0,6,0], layout:"center"},
+ 'comparison':     {name:"YEAR OVER YEAR", jp:"方眼紙の柱", dur:7, sky:0xf4efe6, tone:"light", wipe:"#ef476f", cam:[.6,6.4,26], tgt:[.6,5,0], layout:"top"},
+ 'finale':         {name:"FINALE", jp:"夜明けのパノラマ", dur:7, sky:0x14213d, tone:"dark", wipe:"#ffd23f", cam:[0,6.8,30], tgt:[0,6.2,0], layout:"center"}
+};
+var SCENES=[];
+
+function linesHtml(text){
+  return esc(text||'').replace(/\n/g,'<br>');
+}
+function headHtml(d,extraId){
+  var html=linesHtml(d.headline||'');
+  if(d.highlight){
+    var hl=esc(d.highlight);
+    var idAttr=extraId?' id="'+extraId+'"':'';
+    var initial=extraId?'+0%':hl;
+    html=html.replace(hl,'<span class="hl"'+idAttr+'>'+initial+'</span>');
+  }
+  return html;
+}
+function chipsHtml(chips,cls){
+  if(!chips||!chips.length)return '';
+  return '<div class="chips fade-up '+(cls||'d3')+'">'+chips.map(function(c){
+    return '<div class="chip'+(c.accent?' accent':'')+'"><small>'+esc(c.label)+'</small><strong>'+
+      (c.rawValue!=null?c.rawValue:esc(c.value))+'</strong></div>';
+  }).join('')+'</div>';
+}
+function kickerHtml(text){return '<p class="kicker fade-up">'+esc(text||'')+'</p>';}
+
+function sceneHtml(d,spec){
+  switch(d.type){
+    case 'opening': {
+      var rows=String(d.headline||spec.title||'').split('\n').map(function(row){
+        var m=row.match(/^(.*?)(\d{4})$/);
+        var inner=m?esc(m[1])+'<span class="yr">'+esc(m[2])+'</span>':esc(row);
+        return '<span class="row"><span>'+inner+'</span></span>';
+      }).join('');
+      return kickerHtml(d.kicker)+'<h1 class="mega">'+rows+'</h1>'+
+        '<p class="sub plate fade-up d3">'+linesHtml(d.subline)+'</p>';
+    }
+    case 'big-number':
+      return kickerHtml(d.kicker||d.headline)+
+        '<div class="big-num fade-up d1"><span id="bigCount">0</span><span class="unit">'+esc(d.unit||'')+'</span></div>'+
+        '<p class="note fade-up d2">'+esc(d.note||('1ドット ＝ 1 ／ 全'+fmt(d.value||0)+'ドット'))+'</p>'+
+        chipsHtml(d.chips,'d3');
+    case 'heatmap': {
+      var peak=d.peak||{};
+      var chips=d.chips||[
+        {label:'活動した日',rawValue:'<span id="activeDays">0</span>日'},
+        {label:'最も濃い日',value:(peak.label||'')+(peak.value!=null?'・'+fmt(peak.value)+'回':''),accent:true}];
+      return kickerHtml(d.kicker)+
+        '<h2 class="head fade-up d1">'+headHtml(d)+'</h2>'+chipsHtml(chips,'d2');
+    }
+    case 'activity-clock': {
+      var hours=(d.series||[]).map(function(x,i){return {hour:i,value:x.value||0};});
+      var top=hours.slice().sort(function(a,b){return b.value-a.value;}).slice(0,2);
+      var chips2=d.chips||top.map(function(x){return {label:x.hour+'時',value:fmt(x.value)+'回'};});
+      return kickerHtml(d.kicker)+
+        '<h2 class="head fade-up d1">'+headHtml(d)+'</h2>'+
+        '<p class="sub fade-up d2" style="margin-top:2.4vmin;max-width:340px">'+linesHtml(d.subline)+'</p>'+
+        chipsHtml(chips2,'d3');
+    }
+    case 'timeline':
+    case 'ranking':
+      return kickerHtml(d.kicker)+
+        '<h2 class="head fade-up d1">'+headHtml(d)+'</h2>'+
+        (d.note?'<p class="note fade-up d2" style="margin-top:1.6vmin">'+esc(d.note)+'</p>':'');
+    case 'proportion': {
+      var chips3=d.chips||[
+        {label:'マージ済み',value:fmt(d.value||0)+'件',accent:true},
+        {label:'開かれたPR',value:fmt(d.total||0)+'件'}];
+      return kickerHtml(d.kicker)+
+        '<div class="big-num fade-up d1"><span id="pctCount">0</span><span class="unit">'+esc(d.unit||'%')+'</span></div>'+
+        '<p class="sub fade-up d2">'+linesHtml(d.subline||d.headline)+'</p>'+chipsHtml(chips3,'d3');
+    }
+    case 'biggest-day':
+      return kickerHtml(d.kicker)+
+        '<div class="big-num yellow fade-up d1"><span id="dayCount">0</span><span class="unit">'+esc(d.unit||'')+'</span></div>'+
+        '<p class="sub fade-up d2">'+linesHtml(d.subline)+'</p>';
+    case 'comparison': {
+      var diff=(d.value||0)-(d.previousValue||0);
+      return kickerHtml(d.kicker)+
+        '<h2 class="head fade-up d1">'+headHtml(d,'yoyCount')+'</h2>'+
+        '<p class="note fade-up d2" style="margin-top:1.4vmin">'+
+        esc(d.note||('柱の高さ ＝ 年間コミット数 ／ コーラルが増えた'+fmt(diff)+'回分'))+'</p>';
+    }
+    case 'finale':
+      return kickerHtml(d.kicker||spec.title)+
+        '<h2 class="head fade-up d1" style="font-size:clamp(38px,7.5vmin,88px)">'+headHtml(d)+'</h2>'+
+        '<p class="sub fade-up d2" style="margin-top:2.6vmin">'+linesHtml(d.subline)+'</p>';
+  }
+  return '';
+}
+
+function buildScenes(spec){
+  if(!spec||!Array.isArray(spec.scenes)||!spec.scenes.length)
+    throw new Error('scene-spec に scenes がありません');
+  return spec.scenes.map(function(d){
+    var meta=META[d.type];
+    if(!meta)throw new Error('未対応のシーン型です: '+d.type);
+    var scene={};
+    for(var k in meta)scene[k]=meta[k];
+    scene.type=d.type;
+    scene.data=d;
+    scene.dur=d.durationSec||meta.dur;
+    scene.html=sceneHtml(d,spec);
+    return scene;
+  });
+}
+
+/* ---------------- init ---------------- */
+var stage=document.getElementById('stage');
+var labelsEl=document.getElementById('labels');
+var sceneNameEl=document.getElementById('sceneName');
+var segmentsEl=document.getElementById('segments');
+var segFills=[];
+
+function initThree(){
+  var canvas=document.getElementById('bg');
+  renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+  renderer.shadowMap.enabled=false;
+  renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  scene=new THREE.Scene();
+  scene.background=new THREE.Color(SCENES[0].sky);
+  scene.fog=new THREE.Fog(SCENES[0].sky,42,95);
+  camera=new THREE.PerspectiveCamera(46,innerWidth/innerHeight,.1,240);
+  scene.add(new THREE.AmbientLight(0xffffff,1.04));
+  sunLight=new THREE.DirectionalLight(0xffffff,.34);
+  sunLight.position.set(14,26,18);
+  sunLight.castShadow=true;
+  sunLight.shadow.mapSize.set(1024,1024);
+  sunLight.shadow.camera.left=-26;sunLight.shadow.camera.right=26;
+  sunLight.shadow.camera.top=26;sunLight.shadow.camera.bottom=-10;
+  scene.add(sunLight); scene.add(sunLight.target);
+  SCENES.forEach(function(s,i){
+    var g=new THREE.Group();
+    g.position.x=i*70;
+    scene.add(g);
+    var built=BUILDERS[s.type](g,s.data)||{};
+    districts.push({group:g,update:built.update||function(){},labels:built.labels||[]});
+  });
+  resize();
+}
+function resize(){
+  if(!renderer||!camera)return;
+  renderer.setSize(innerWidth,innerHeight);
+  camera.aspect=innerWidth/innerHeight;
+  camera.fov=camera.aspect<.8?58:(camera.aspect<1.2?52:46);
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize',resize);
+
+/* ---------------- playback ---------------- */
+var current=-1, sceneStart=0, paused=false, pauseOffset=0, finished=false;
+var camFrom=new THREE.Vector3(),camTo=new THREE.Vector3();
+var tgtFrom=new THREE.Vector3(),tgtTo=new THREE.Vector3();
+var skyFrom=new THREE.Color(),skyTo=new THREE.Color();
+var transStart=0,TRANS=1.7;
+var activeLabels=[];
+
+function camVec(arr,idx){
+  var v=new THREE.Vector3(arr[0]+idx*70,arr[1],arr[2]);
+  var aspect=innerWidth/innerHeight;
+  if(aspect<1)v.z*=1.5; else if(aspect<1.35)v.z*=1.18;
+  return v;
+}
+function buildSegments(){
+  SCENES.forEach(function(s,i){
+    var b=document.createElement('button');
+    b.type='button';b.className='seg';
+    b.setAttribute('aria-label',(i+1)+'番目のシーン '+s.jp+' へ');
+    b.innerHTML='<i><b></b></i>';
+    b.addEventListener('click',function(){goTo(i);});
+    segmentsEl.appendChild(b);
+    segFills.push(b.querySelector('b'));
+  });
+}
+function goTo(idx){
+  if(!SCENES.length||!renderer)return;
+  idx=Math.max(0,Math.min(SCENES.length-1,idx));
+  var now=performance.now();
+  var prev=current;
+  current=idx; finished=false;
+  sceneStart=now; pauseOffset=0;
+  if(paused){paused=false;document.getElementById('pauseBtn').textContent='❚❚';}
+  var s=SCENES[idx];
+  /* カメラ遷移: 隣の地区へ飛ぶ */
+  camFrom.copy(camera.position);
+  tgtFrom.copy(currentTarget);
+  camTo.copy(camVec(s.cam,idx));
+  tgtTo.set(s.tgt[0]+idx*70,s.tgt[1],s.tgt[2]);
+  skyFrom.copy(scene.background);
+  skyTo.set(s.sky);
+  transStart=now;
+  if(prev===-1){ /* 初回は遷移なし */
+    camFrom.copy(camTo);tgtFrom.copy(tgtTo);skyFrom.copy(skyTo);
+  }
+  /* ワイプ */
+  var wipe=document.getElementById('wipe');
+  wipe.style.background=s.wipe;
+  wipe.classList.remove('go');void wipe.offsetWidth;
+  if(prev!==-1&&!reduced)wipe.classList.add('go');
+  /* テキスト差し替え */
+  stage.classList.add('out');
+  setTimeout(function(){
+    document.body.dataset.tone=s.tone;
+    stage.className=s.layout;
+    stage.innerHTML=s.html;
+    stage.classList.remove('out');
+  },prev===-1?0:300);
+  sceneNameEl.innerHTML=(idx+1<10?'0':'')+(idx+1)+' / '+(SCENES.length<10?'0':'')+SCENES.length+'<strong>'+esc(s.jp)+'</strong>';
+  /* ラベル */
+  labelsEl.innerHTML='';activeLabels=[];
+  districts[idx].labels.forEach(function(l){
+    var el=document.createElement('div');
+    el.className='plabel '+(l.cls||'');
+    el.innerHTML=l.html;
+    labelsEl.appendChild(el);
+    activeLabels.push({el:el,pos:l.pos.clone().add(new THREE.Vector3(idx*70,0,0))});
+  });
+  segFills.forEach(function(f,i){
+    f.parentElement.parentElement.classList.toggle('done',i<idx);
+    f.style.width=i<idx?'100%':'0';
+  });
+}
+var currentTarget=new THREE.Vector3(0,5.2,0);
+var projV=new THREE.Vector3();
+
+function frame(){
+  requestAnimationFrame(frame);
+  var now=performance.now();
+  var s=SCENES[current];
+  var elapsed=paused?pauseOffset:(now-sceneStart)/1000;
+  if(!paused&&elapsed>=s.dur){
+    if(current<SCENES.length-1){goTo(current+1);return;}
+    finished=true;elapsed=s.dur;
+  }
+  /* カメラ */
+  var tp=reduced?1:clamp01((now-transStart)/(TRANS*1000));
+  var te=easeInOut(tp);
+  camera.position.lerpVectors(camFrom,camTo,te);
+  currentTarget.lerpVectors(tgtFrom,tgtTo,te);
+  if(!reduced&&tp>=1){
+    /* 滞在中もゆっくり漂う */
+    var drift=Math.min(1,(elapsed-TRANS)/2);
+    camera.position.x+=Math.sin(now*.00016+current)*.55*drift;
+    camera.position.y+=Math.sin(now*.00021+current*2)*.28*drift;
+  }
+  camera.lookAt(currentTarget);
+  scene.background.lerpColors(skyFrom,skyTo,te);
+  scene.fog.color.copy(scene.background);
+  sunLight.position.set(camera.position.x+14,26,18);
+  sunLight.target.position.set(current*70,0,0);
+  /* 地区アニメーション（遷移の後半から始める） */
+  var localT=Math.max(0,elapsed-(current===0?0:.55));
+  districts[current].update(localT,now);
+  if(tp<1&&current>0)districts[current-1].update(99,now);
+  /* 進捗 */
+  segFills[current].style.width=(clamp01(elapsed/s.dur)*100)+'%';
+  /* ラベル投影 */
+  var labelFade=clamp01((elapsed-.9)/.7);
+  activeLabels.forEach(function(l){
+    projV.copy(l.pos).project(camera);
+    var x=(projV.x*.5+.5)*innerWidth, y=(-projV.y*.5+.5)*innerHeight;
+    l.el.style.transform='translate(-50%,-100%) translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px)';
+    l.el.style.opacity=projV.z<1?labelFade:0;
+  });
+  renderer.render(scene,camera);
+}
+
+document.getElementById('nextBtn').addEventListener('click',function(){goTo(Math.min(SCENES.length-1,current+1));});
+document.getElementById('prevBtn').addEventListener('click',function(){goTo(Math.max(0,current-1));});
+document.getElementById('replayBtn').addEventListener('click',function(){goTo(0);});
+document.getElementById('pauseBtn').addEventListener('click',function(){
+  if(finished){goTo(0);return;}
+  paused=!paused;
+  if(paused)pauseOffset=(performance.now()-sceneStart)/1000;
+  else sceneStart=performance.now()-pauseOffset*1000;
+  this.textContent=paused?'▶':'❚❚';
+  this.setAttribute('aria-label',paused?'再生':'一時停止');
+});
+addEventListener('keydown',function(e){
+  if(e.key==='ArrowRight')goTo(Math.min(SCENES.length-1,current+1));
+  else if(e.key==='ArrowLeft')goTo(Math.max(0,current-1));
+  else if(e.key===' '){e.preventDefault();document.getElementById('pauseBtn').click();}
 });
 
-function esc(s) {
-  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
-    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-  });
+/* ---------------- boot: ?spec= / example / 内蔵サンプル ---------------- */
+var started=false;
+function start(spec,isSample){
+  if(started)return;
+  SCENES=buildScenes(spec); /* 不正な spec はここで throw し、呼び出し側でサンプルに落とす */
+  started=true;
+  if(spec.title)document.title=spec.title;
+  var title=String(spec.title||'Replay');
+  var m=title.match(/^(.*?)\s*(\d{4})$/);
+  document.getElementById('brand').innerHTML=m
+    ? '<span>'+esc(m[1].toUpperCase())+'</span><b>'+esc(m[2])+'</b>'
+    : '<span>'+esc(title.toUpperCase())+'</span>';
+  document.getElementById('sampleBadge').style.display=isSample?'':'none';
+  initThree();
+  buildSegments();
+  camera.position.copy(camVec(SCENES[0].cam,0));
+  currentTarget.set(SCENES[0].tgt[0],SCENES[0].tgt[1],SCENES[0].tgt[2]);
+  goTo(0);
+  frame();
 }
-function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
-
-/* ---------------- tiny tween engine ---------------- */
-var tweens = [];
-var Ease = {
-  linear: function (t) { return t; },
-  outCubic: function (t) { return 1 - Math.pow(1 - t, 3); },
-  inOutCubic: function (t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; },
-  outBack: function (t) { var c = 1.70158; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); },
-  outExpo: function (t) { return t >= 1 ? 1 : 1 - Math.pow(2, -10 * t); }
-};
-function tween(opts) {
-  opts.start = performance.now() + (opts.delay || 0) * 1000;
-  opts.dur = (opts.duration || 1) * 1000;
-  opts.ease = opts.ease || Ease.outCubic;
-  tweens.push(opts);
-  return opts;
+function startSampleWithError(message){
+  var el=document.getElementById('err');
+  el.style.display='block';
+  el.textContent=message+' — サンプルで再生します。';
+  start(SAMPLE_SPEC,true);
 }
-function stepTweens(now) {
-  for (var i = tweens.length - 1; i >= 0; i--) {
-    var tw = tweens[i];
-    if (now < tw.start) continue;
-    var t = Math.min(1, (now - tw.start) / tw.dur);
-    tw.onUpdate(tw.ease(t), t);
-    if (t >= 1) { tweens.splice(i, 1); if (tw.onComplete) tw.onComplete(); }
+(function boot(){
+  var specUrl=new URLSearchParams(location.search).get('spec');
+  if(specUrl){
+    fetch(specUrl).then(function(res){
+      if(!res.ok)throw new Error('HTTP '+res.status);
+      return res.json();
+    }).then(function(spec){start(spec,false);})
+      .catch(function(e){startSampleWithError('scene-spec を読み込めませんでした（'+specUrl+'）: '+e.message);});
+  }else if(location.protocol==='http:'||location.protocol==='https:'){
+    /* リポジトリ構成で配信されていれば example spec が正本。
+       読めない配置（player 単体コピー等）では内蔵サンプルに落とす */
+    fetch('../examples/scene-spec.example.json').then(function(res){
+      if(!res.ok)throw new Error('HTTP '+res.status);
+      return res.json();
+    }).then(function(spec){start(spec,true);})
+      .catch(function(){start(SAMPLE_SPEC,true);});
+  }else{
+    start(SAMPLE_SPEC,true);
   }
-}
-
-/* ---------------- three.js scene ---------------- */
-var isMobile = Math.min(innerWidth, innerHeight) < 640;
-var renderer, scene, camera, composer = null;
-var camPos, camTarget;
-var stations = {};
-var anim = { rings: [], crystals: [], bars: [], barTops: [], bursts: [] };
-var galaxy, helix, helixData, wireSphere, lights = {};
-var clockStart = performance.now();
-var spriteTex;
-
-function softSprite() {
-  var c = document.createElement('canvas'); c.width = c.height = 64;
-  var g = c.getContext('2d');
-  var grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  grad.addColorStop(0, 'rgba(255,255,255,1)');
-  grad.addColorStop(0.35, 'rgba(255,255,255,.55)');
-  grad.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
-  return new THREE.CanvasTexture(c);
-}
-function pointsCloud(count, size, opacity) {
-  var geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3), 3));
-  geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(count * 3), 3));
-  var mat = new THREE.PointsMaterial({
-    size: size, map: spriteTex, vertexColors: true, transparent: true, opacity: opacity,
-    blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true
-  });
-  var pts = new THREE.Points(geo, mat);
-  pts.frustumCulled = false;
-  return pts;
-}
-var C = {
-  orange: new THREE.Color(0xff8a3c), accent: new THREE.Color(0xff5a3c),
-  magenta: new THREE.Color(0xff3ca6), cyan: new THREE.Color(0x35e0ff),
-  violet: new THREE.Color(0x7a5cff), gold: new THREE.Color(0xffd166),
-  white: new THREE.Color(0xffffff)
-};
-function gradColor(t) {
-  var c = new THREE.Color();
-  if (t < 0.5) c.lerpColors(C.orange, C.magenta, t * 2);
-  else c.lerpColors(C.magenta, C.cyan, (t - 0.5) * 2);
-  return c;
-}
-
-/* ステーション配置（カメラがこの順に飛ぶ） */
-var POS = {
-  galaxy:   new THREE.Vector3(0, 0, 0),
-  commits:  new THREE.Vector3(46, 2, -30),
-  ranking:  new THREE.Vector3(96, 0, -70),
-  timeline: new THREE.Vector3(152, 0, -58),
-  prs:      new THREE.Vector3(208, 3, -106),
-  finale:   new THREE.Vector3(96, 26, 34)
-};
-
-function buildGalaxy() {
-  var N = isMobile ? 3200 : 7500;
-  galaxy = pointsCloud(N, isMobile ? 0.34 : 0.26, 0.9);
-  var pos = galaxy.geometry.attributes.position.array;
-  var col = galaxy.geometry.attributes.color.array;
-  var arms = 3, R = 17;
-  for (var i = 0; i < N; i++) {
-    var r = Math.pow(Math.random(), 0.62) * R;
-    var arm = (i % arms) * (Math.PI * 2 / arms);
-    var spin = r * 0.42;
-    var spread = (Math.random() + Math.random() + Math.random() - 1.5) * (0.32 + r * 0.055);
-    var a = arm + spin + spread;
-    pos[i * 3]     = Math.cos(a) * r;
-    pos[i * 3 + 1] = (Math.random() + Math.random() - 1) * (1.5 * Math.exp(-r * 0.22) + 0.14);
-    pos[i * 3 + 2] = Math.sin(a) * r;
-    var c = gradColor(Math.min(1, r / R));
-    var b = 0.55 + Math.random() * 0.75;
-    col[i * 3] = c.r * b; col[i * 3 + 1] = c.g * b; col[i * 3 + 2] = c.b * b;
-  }
-  galaxy.position.copy(POS.galaxy);
-  galaxy.rotation.x = 0.42;
-  scene.add(galaxy);
-  var core = new THREE.Mesh(
-    new THREE.SphereGeometry(0.85, 32, 32),
-    new THREE.MeshBasicMaterial({ color: 0xfff2dd })
-  );
-  core.position.copy(POS.galaxy);
-  scene.add(core);
-  anim.core = core;
-}
-
-function buildStarfield() {
-  var N = isMobile ? 900 : 1800;
-  var stars = pointsCloud(N, 0.5, 0.8);
-  var pos = stars.geometry.attributes.position.array;
-  var col = stars.geometry.attributes.color.array;
-  for (var i = 0; i < N; i++) {
-    pos[i * 3]     = (Math.random() - 0.25) * 340;
-    pos[i * 3 + 1] = (Math.random() - 0.5) * 150;
-    pos[i * 3 + 2] = -Math.random() * 260 + 60;
-    var c = Math.random() < 0.25 ? C.cyan : (Math.random() < 0.2 ? C.gold : C.white);
-    var b = 0.25 + Math.random() * 0.7;
-    col[i * 3] = c.r * b; col[i * 3 + 1] = c.g * b; col[i * 3 + 2] = c.b * b;
-  }
-  scene.add(stars);
-}
-
-function buildCommitStation() {
-  var g = new THREE.Group(); g.position.copy(POS.commits);
-  var ringDefs = [
-    { r: 6.4, tube: 0.09, color: 0xff5a3c, rx: 1.25, ry: 0.2 },
-    { r: 7.6, tube: 0.06, color: 0xff3ca6, rx: 0.5, ry: 0.9 },
-    { r: 8.9, tube: 0.045, color: 0x35e0ff, rx: 1.7, ry: -0.5 }
-  ];
-  ringDefs.forEach(function (d, i) {
-    var ring = new THREE.Mesh(
-      new THREE.TorusGeometry(d.r, d.tube, 20, 160),
-      new THREE.MeshBasicMaterial({ color: d.color, transparent: true, opacity: 0.95 })
-    );
-    ring.rotation.set(d.rx, d.ry, 0);
-    ring.userData.speed = [0.35, -0.24, 0.16][i];
-    g.add(ring); anim.rings.push(ring);
-    var sat = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 16),
-      new THREE.MeshBasicMaterial({ color: 0xffffff }));
-    sat.userData = { r: d.r, phase: i * 2.1, speed: 0.9 - i * 0.22, tilt: d.rx };
-    g.add(sat); (anim.sats = anim.sats || []).push(sat);
-  });
-  var core = new THREE.Mesh(new THREE.IcosahedronGeometry(1.5, 1),
-    new THREE.MeshStandardMaterial({ color: 0x1a0d12, emissive: 0xff5a3c, emissiveIntensity: 1.6,
-      roughness: 0.25, metalness: 0.6, flatShading: true }));
-  g.add(core); anim.commitCore = core;
-  scene.add(g); stations.commits = g;
-}
-
-function makeBurst(origin, count, palette, speed) {
-  var pts = pointsCloud(count, 0.34, 1);
-  var col = pts.geometry.attributes.color.array;
-  var vel = new Float32Array(count * 3);
-  for (var i = 0; i < count; i++) {
-    var th = Math.random() * Math.PI * 2, ph = Math.acos(2 * Math.random() - 1);
-    var sp = speed * (0.35 + Math.random() * 0.85);
-    vel[i * 3]     = Math.sin(ph) * Math.cos(th) * sp;
-    vel[i * 3 + 1] = Math.cos(ph) * sp;
-    vel[i * 3 + 2] = Math.sin(ph) * Math.sin(th) * sp;
-    var c = palette[Math.floor(Math.random() * palette.length)];
-    col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
-  }
-  pts.position.copy(origin);
-  pts.visible = false;
-  scene.add(pts);
-  var b = { pts: pts, vel: vel, t: -1, life: 2.4, gravity: -1.6 };
-  anim.bursts.push(b);
-  return b;
-}
-function fireBurst(b) {
-  var pos = b.pts.geometry.attributes.position.array;
-  for (var i = 0; i < pos.length; i++) pos[i] = 0;
-  b.pts.geometry.attributes.position.needsUpdate = true;
-  b.pts.visible = true; b.t = 0;
-  b.pts.material.opacity = 1;
-}
-
-function buildRankingStation(items) {
-  var g = new THREE.Group(); g.position.copy(POS.ranking);
-  var colors = [0xffb03c, 0xff5a3c, 0xff3ca6, 0x35e0ff];
-  items.forEach(function (it, i) {
-    var x = (i - (items.length - 1) / 2) * 7.2;
-    var z = -Math.abs(i - 1.5) * 2.4;
-    var h = 5.2 + i * 0.9;
-    var crystal = new THREE.Mesh(
-      new THREE.OctahedronGeometry(1.9, 0),
-      new THREE.MeshPhysicalMaterial({
-        color: 0x0d1024, emissive: colors[i % colors.length], emissiveIntensity: 0.12,
-        roughness: 0.12, metalness: 0.1, flatShading: true,
-        transparent: true, opacity: 0.96
-      })
-    );
-    crystal.scale.set(1, h / 2.6, 1);
-    crystal.position.set(x, h * 0.52, z);
-    crystal.userData = { baseY: h * 0.52, phase: i * 1.3, lit: 0 };
-    g.add(crystal); anim.crystals.push(crystal);
-    var base = new THREE.Mesh(new THREE.TorusGeometry(2.1, 0.05, 12, 72),
-      new THREE.MeshBasicMaterial({ color: colors[i % colors.length], transparent: true, opacity: 0.5 }));
-    base.rotation.x = Math.PI / 2; base.position.set(x, 0.06, z);
-    g.add(base); (anim.bases = anim.bases || []).push(base);
-    var beam = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 1.0, 15, 24, 1, true),
-      new THREE.MeshBasicMaterial({ color: colors[i % colors.length], transparent: true, opacity: 0,
-        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    beam.position.set(x, 7.5, z);
-    g.add(beam); (anim.beams = anim.beams || []).push(beam);
-  });
-  var grid = new THREE.PolarGridHelper(19, 12, 7, 64, 0xff5a3c, 0x24306e);
-  grid.material.transparent = true; grid.material.opacity = 0.32;
-  grid.position.y = -0.02;
-  g.add(grid);
-  scene.add(g); stations.ranking = g;
-}
-
-function buildTimelineStation(series) {
-  var g = new THREE.Group(); g.position.copy(POS.timeline);
-  var max = Math.max.apply(null, series.map(function (s) { return s.value; }));
-  series.forEach(function (s, i) {
-    var colI = i % 6, rowI = Math.floor(i / 6);
-    var x = (colI - 2.5) * 4.6, z = (rowI - 0.5) * 6.4;
-    var h = 1.2 + (s.value / max) * 11.5;
-    var peak = s.value === max;
-    var color = peak ? 0xff7a2c : new THREE.Color().lerpColors(C.cyan, C.violet, i / (series.length - 1)).getHex();
-    var bar = new THREE.Mesh(
-      new THREE.BoxGeometry(2.5, 1, 2.5),
-      new THREE.MeshStandardMaterial({ color: 0x0a0e24, emissive: color,
-        emissiveIntensity: peak ? 0.85 : 0.34, roughness: 0.3, metalness: 0.55 })
-    );
-    bar.position.set(x, 0, z);
-    bar.userData = { h: h, grow: 0 };
-    bar.scale.y = 0.001;
-    g.add(bar); anim.bars.push(bar);
-    var top = new THREE.Mesh(new THREE.SphereGeometry(peak ? 0.52 : 0.34, 20, 20),
-      new THREE.MeshBasicMaterial({ color: peak ? 0xffd166 : color }));
-    top.position.set(x, 0.2, z);
-    top.userData = { h: h, peak: peak };
-    g.add(top); anim.barTops.push(top);
-    var edge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(2.52, 1, 2.52)),
-      new THREE.LineBasicMaterial({ color: color, transparent: true, opacity: 0.65 }));
-    edge.position.copy(bar.position); edge.scale.y = 0.001;
-    edge.userData = { h: h };
-    g.add(edge); (anim.barEdges = anim.barEdges || []).push(edge);
-  });
-  var grid = new THREE.GridHelper(44, 22, 0x35e0ff, 0x1b2450);
-  grid.material.transparent = true; grid.material.opacity = 0.26;
-  grid.position.y = -0.02;
-  g.add(grid);
-  scene.add(g); stations.timeline = g;
-}
-
-function buildPrStation() {
-  var g = new THREE.Group(); g.position.copy(POS.prs);
-  wireSphere = new THREE.Mesh(new THREE.IcosahedronGeometry(4.6, 2),
-    new THREE.MeshBasicMaterial({ color: 0x35e0ff, wireframe: true, transparent: true, opacity: 0.5 }));
-  g.add(wireSphere);
-  var inner = new THREE.Mesh(new THREE.IcosahedronGeometry(2.4, 1),
-    new THREE.MeshStandardMaterial({ color: 0x081226, emissive: 0x35e0ff, emissiveIntensity: 0.9,
-      roughness: 0.2, metalness: 0.6, flatShading: true }));
-  g.add(inner); anim.prCore = inner;
-  var N = isMobile ? 700 : 1400;
-  helix = pointsCloud(N, 0.3, 0.95);
-  helixData = [];
-  var col = helix.geometry.attributes.color.array;
-  for (var i = 0; i < N; i++) {
-    var t = i / N;
-    helixData.push({ t: t, strand: i % 3, jitter: (Math.random() - 0.5) * 0.7, speed: 0.05 + Math.random() * 0.03 });
-    var c = gradColor(t);
-    col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
-  }
-  g.add(helix);
-  scene.add(g); stations.prs = g;
-}
-
-function initThree() {
-  var canvas = document.getElementById('bg');
-  renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: false });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.8 : 2));
-  renderer.setSize(innerWidth, innerHeight);
-  if (renderer.outputColorSpace !== undefined && THREE.SRGBColorSpace) {
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-  }
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
-
-  scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x05060f);
-  scene.fog = new THREE.FogExp2(0x05060f, 0.0075);
-
-  camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.1, 600);
-  camPos = new THREE.Vector3(0, 14, 58);
-  camTarget = POS.galaxy.clone();
-  camera.position.copy(camPos);
-
-  spriteTex = softSprite();
-
-  scene.add(new THREE.AmbientLight(0x8899ff, 0.55));
-  lights.key = new THREE.PointLight(0xff7a3c, 900, 0, 1.9);
-  lights.fill = new THREE.PointLight(0x35e0ff, 700, 0, 1.9);
-  lights.rim = new THREE.PointLight(0xff3ca6, 800, 0, 1.9);
-  scene.add(lights.key, lights.fill, lights.rim);
-
-  buildStarfield();
-  buildGalaxy();
-  buildCommitStation();
-  var rankingScene = spec.scenes.filter(function (s) { return s.type === 'ranking'; })[0];
-  var timelineScene = spec.scenes.filter(function (s) { return s.type === 'timeline'; })[0];
-  if (rankingScene) buildRankingStation(rankingScene.items);
-  if (timelineScene) buildTimelineStation(timelineScene.series);
-  buildPrStation();
-  anim.commitBurst = makeBurst(POS.commits, isMobile ? 500 : 950,
-    [C.orange, C.accent, C.magenta, C.gold, C.white], 11);
-  anim.prBurst = makeBurst(POS.prs, isMobile ? 420 : 800,
-    [C.cyan, C.violet, C.magenta, C.white], 9);
-
-  /* ブルーム発光（EffectComposer + UnrealBloomPass） */
-  try {
-    if (THREE.EffectComposer && THREE.RenderPass && THREE.UnrealBloomPass) {
-      composer = new THREE.EffectComposer(renderer);
-      composer.addPass(new THREE.RenderPass(scene, camera));
-      var bloom = new THREE.UnrealBloomPass(
-        new THREE.Vector2(innerWidth, innerHeight), 0.55, 0.55, 0.22);
-      composer.addPass(bloom);
-      if (THREE.OutputPass) composer.addPass(new THREE.OutputPass());
-      anim.bloom = bloom;
-    }
-  } catch (e) { composer = null; }
-
-  addEventListener('resize', function () {
-    camera.aspect = innerWidth / innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(innerWidth, innerHeight);
-    if (composer) composer.setSize(innerWidth, innerHeight);
-  });
-
-  requestAnimationFrame(frame);
-}
-
-function updateBursts(dt) {
-  anim.bursts.forEach(function (b) {
-    if (b.t < 0) return;
-    b.t += dt;
-    if (b.t > b.life) { b.t = -1; b.pts.visible = false; return; }
-    var pos = b.pts.geometry.attributes.position.array;
-    var drag = Math.pow(0.32, dt);
-    for (var i = 0; i < b.vel.length; i += 3) {
-      b.vel[i] *= drag; b.vel[i + 2] *= drag;
-      b.vel[i + 1] = b.vel[i + 1] * drag + b.gravity * dt;
-      pos[i] += b.vel[i] * dt; pos[i + 1] += b.vel[i + 1] * dt; pos[i + 2] += b.vel[i + 2] * dt;
-    }
-    b.pts.geometry.attributes.position.needsUpdate = true;
-    b.pts.material.opacity = Math.max(0, 1 - b.t / b.life);
-  });
-}
-
-function frame(now) {
-  requestAnimationFrame(frame);
-  var t = (now - clockStart) / 1000;
-  var dt = Math.min(0.05, frame._last ? (now - frame._last) / 1000 : 0.016);
-  frame._last = now;
-  stepTweens(now);
-
-  camera.position.copy(camPos);
-  if (!reduced) {
-    camera.position.x += Math.sin(t * 0.5) * 0.22;
-    camera.position.y += Math.sin(t * 0.37 + 1.3) * 0.18;
-  }
-  camera.lookAt(camTarget);
-
-  var hueShift = (t * 0.03) % 1;
-  lights.key.position.set(camTarget.x + Math.sin(t * 0.4) * 16, camTarget.y + 12, camTarget.z + 14);
-  lights.fill.position.set(camTarget.x - 18, camTarget.y + 6, camTarget.z + 10);
-  lights.rim.position.set(camTarget.x + 10, camTarget.y + 16, camTarget.z - 18);
-  lights.key.color.copy(gradColor(hueShift));
-  lights.rim.color.copy(gradColor((hueShift + 0.4) % 1));
-
-  if (galaxy) {
-    galaxy.rotation.y = t * 0.045;
-    if (anim.core) anim.core.scale.setScalar(1 + Math.sin(t * 2.1) * 0.06);
-  }
-  anim.rings.forEach(function (r) {
-    r.rotation.z += dt * r.userData.speed;
-    r.rotation.y += dt * r.userData.speed * 0.6;
-  });
-  (anim.sats || []).forEach(function (s) {
-    var a = t * s.userData.speed + s.userData.phase;
-    s.position.set(Math.cos(a) * s.userData.r,
-      Math.sin(a) * s.userData.r * Math.sin(s.userData.tilt),
-      Math.sin(a) * s.userData.r * Math.cos(s.userData.tilt));
-  });
-  if (anim.commitCore) {
-    anim.commitCore.rotation.y = t * 0.5; anim.commitCore.rotation.x = t * 0.23;
-    anim.commitCore.material.emissiveIntensity = 1.4 + Math.sin(t * 3) * 0.45;
-  }
-  anim.crystals.forEach(function (c, i) {
-    c.rotation.y = t * (0.35 + i * 0.07);
-    c.position.y = c.userData.baseY + Math.sin(t * 1.1 + c.userData.phase) * 0.32;
-    c.material.emissiveIntensity = 0.1 + c.userData.lit * (0.85 + Math.sin(t * 4 + i) * 0.2);
-    if (anim.beams && anim.beams[i]) anim.beams[i].material.opacity = c.userData.lit * 0.07;
-    if (anim.bases && anim.bases[i]) anim.bases[i].material.opacity = 0.35 + c.userData.lit * 0.6;
-  });
-  anim.bars.forEach(function (bar, i) {
-    var g = Math.max(0.001, bar.userData.grow);
-    bar.scale.y = bar.userData.h * g;
-    bar.position.y = bar.userData.h * g / 2;
-    var edge = anim.barEdges[i];
-    edge.scale.y = bar.scale.y; edge.position.y = bar.position.y;
-    var top = anim.barTops[i];
-    top.position.y = bar.userData.h * g + 0.35 + Math.sin(t * 2 + i * 0.7) * 0.12;
-    var s = (top.userData.peak ? 1.25 : 1) * (1 + Math.sin(t * 3.2 + i) * 0.14) * Math.min(1, g * 2);
-    top.scale.setScalar(Math.max(0.001, s));
-  });
-  if (wireSphere) {
-    wireSphere.rotation.y = t * 0.28; wireSphere.rotation.x = t * 0.14;
-    anim.prCore.rotation.y = -t * 0.6; anim.prCore.rotation.z = t * 0.3;
-    var hp = helix.geometry.attributes.position.array;
-    for (var i = 0; i < helixData.length; i++) {
-      var d = helixData[i];
-      var tt = (d.t + t * d.speed) % 1;
-      var ang = tt * Math.PI * 7 + d.strand * (Math.PI * 2 / 3);
-      var rad = 6.4 - tt * 2.2 + d.jitter;
-      hp[i * 3]     = Math.cos(ang) * rad;
-      hp[i * 3 + 1] = -8 + tt * 17;
-      hp[i * 3 + 2] = Math.sin(ang) * rad;
-    }
-    helix.geometry.attributes.position.needsUpdate = true;
-  }
-  updateBursts(dt);
-
-  if (composer) composer.render(); else renderer.render(scene, camera);
-}
-
-/* ---------------- camera choreography ---------------- */
-function frameDist(pos, target) {
-  var aspect = innerWidth / innerHeight;
-  if (aspect >= 1.15) return pos.clone();
-  var f = Math.min(1.85, 1.15 / Math.max(aspect, 0.42));
-  return target.clone().add(pos.clone().sub(target).multiplyScalar(f));
-}
-function flyTo(pos, target, duration) {
-  var p0 = camPos.clone(), t0 = camTarget.clone();
-  var p1 = frameDist(pos, target), t1 = target.clone();
-  var mid = p0.clone().lerp(p1, 0.5);
-  mid.y += Math.max(4, p0.distanceTo(p1) * 0.16);
-  return new Promise(function (resolve) {
-    tween({
-      duration: duration, ease: Ease.inOutCubic,
-      onUpdate: function (e) {
-        var a = p0.clone().lerp(mid, e), b = mid.clone().lerp(p1, e);
-        camPos.copy(a.lerp(b, e));
-        camTarget.copy(t0.clone().lerp(t1, e));
-      },
-      onComplete: resolve
-    });
-  });
-}
-function dollyTo(pos, target, duration) {
-  pos = frameDist(pos, target);
-  var p0 = camPos.clone(), t0 = camTarget.clone();
-  return new Promise(function (resolve) {
-    tween({
-      duration: duration, ease: Ease.inOutCubic,
-      onUpdate: function (e) {
-        camPos.copy(p0.clone().lerp(pos, e));
-        camTarget.copy(t0.clone().lerp(target, e));
-      },
-      onComplete: resolve
-    });
-  });
-}
-function countUp(el, value, duration) {
-  tween({
-    duration: duration, ease: Ease.outExpo,
-    onUpdate: function (e) { el.textContent = Math.round(value * e).toLocaleString('en-US'); }
-  });
-}
-function resetStations() {
-  anim.crystals.forEach(function (c) { c.userData.lit = 0; });
-  anim.bars.forEach(function (b) { b.userData.grow = 0; });
-  tweens.length = 0;
-}
-
-/* ---------------- scene playback ---------------- */
-var generation = 0;
-
-async function playScene(sc, gen) {
-  var alive = function () { return gen === generation; };
-  extra.innerHTML = '';
-
-  if (sc.type === 'opening') {
-    stage.className = ''; stage.innerHTML = '';
-    camPos.set(-26, 17, 62); camTarget.copy(POS.galaxy);
-    var flight = dollyTo(new THREE.Vector3(9, 4.5, 27), POS.galaxy.clone(), sc.durationSec * 0.92);
-    await sleep(900); if (!alive()) return;
-    stage.innerHTML =
-      '<div class="kicker rise">' + esc((spec.period && spec.period.from || '').slice(0, 4)) + ' &nbsp;·&nbsp; Annual Replay</div>' +
-      '<div class="headline xl tracking"><strong>' + esc(sc.headline) + '</strong></div>' +
-      '<div class="rule rise d1"></div>' +
-      '<div class="subline rise d2">' + esc(sc.subline) + '</div>';
-    await flight;
-
-  } else if (sc.type === 'big-number' && sc.unit === 'commits') {
-    stage.className = ''; stage.innerHTML = '';
-    var dest = POS.commits.clone().add(new THREE.Vector3(-3, 3.4, 25));
-    await flyTo(dest, POS.commits.clone().add(new THREE.Vector3(0, 0.6, 0)), 2.1);
-    if (!alive()) return;
-    fireBurst(anim.commitBurst);
-    stage.innerHTML =
-      '<div class="headline rise">' + esc(sc.headline) + '</div>' +
-      '<div class="big" id="num">0</div>' +
-      '<div class="unit rise d1">' + esc(sc.unit) + '</div>' +
-      '<div class="subline rise d2">' + esc(sc.subline) + '</div>';
-    countUp(document.getElementById('num'), sc.value, 2.4);
-    dollyTo(POS.commits.clone().add(new THREE.Vector3(9, 5.5, 22)),
-      POS.commits.clone().add(new THREE.Vector3(0, 0.6, 0)), sc.durationSec - 2.1);
-    await sleep((sc.durationSec - 2.1) * 1000);
-
-  } else if (sc.type === 'ranking') {
-    stage.className = 'top'; stage.innerHTML = '';
-    var base = POS.ranking;
-    await flyTo(base.clone().add(new THREE.Vector3(-17, 6.5, 27)),
-      base.clone().add(new THREE.Vector3(-8, 3.4, 0)), 2.0);
-    if (!alive()) return;
-    stage.innerHTML = '<div class="kicker rise">Releases</div>' +
-      '<div class="headline rise d1"><strong>' + esc(sc.headline) + '</strong></div>';
-    extra.innerHTML = '<div class="ranks">' + sc.items.map(function (it, i) {
-      return '<div class="rank-item" id="rank-' + i + '">' +
-        '<span class="rank-num">0' + (i + 1) + ' — ' + esc(it.note) + '</span>' +
-        '<span class="rank-label">' + esc(it.label) + '</span></div>';
-    }).join('') + '</div>';
-    var stepMs = (sc.durationSec - 2.6) * 1000 / sc.items.length;
-    for (var i = 0; i < sc.items.length; i++) {
-      if (!alive()) return;
-      var cx = (i - (sc.items.length - 1) / 2) * 7.2;
-      dollyTo(base.clone().add(new THREE.Vector3(cx * 0.7, 5.2, 27)),
-        base.clone().add(new THREE.Vector3(cx, 3.2, 0)), stepMs / 1000 * 0.92);
-      (function (idx) {
-        var crystal = anim.crystals[idx];
-        tween({ duration: 0.9, ease: Ease.outCubic,
-          onUpdate: function (e) { crystal.userData.lit = e; } });
-        var chip = document.getElementById('rank-' + idx);
-        if (chip) chip.classList.add('on');
-        for (var j = 0; j < idx; j++) {
-          var prev = document.getElementById('rank-' + j);
-          if (prev) prev.classList.add('dim');
-        }
-      })(i);
-      await sleep(stepMs);
-    }
-    await sleep(600);
-
-  } else if (sc.type === 'timeline') {
-    stage.className = 'top'; stage.innerHTML = '';
-    var tb = POS.timeline;
-    await flyTo(tb.clone().add(new THREE.Vector3(-24, 19, 30)),
-      tb.clone().add(new THREE.Vector3(0, 3.5, 0)), 2.1);
-    if (!alive()) return;
-    var peak = sc.series.reduce(function (a, s) { return s.value > a.value ? s : a; }, sc.series[0]);
-    stage.innerHTML = '<div class="kicker rise">Monthly Activity</div>' +
-      '<div class="headline rise d1"><strong>' + esc(sc.headline) + '</strong></div>';
-    extra.innerHTML = '<div class="peak-tag rise d2">ピークは ' + esc(peak.label) +
-      ' — <b>' + peak.value.toLocaleString('en-US') + (sc.unit ? ' ' + esc(sc.unit) : '') + '</b></div>';
-    anim.bars.forEach(function (bar, i) {
-      tween({ duration: 1.5, delay: i * 0.16, ease: Ease.outBack,
-        onUpdate: function (e) { bar.userData.grow = Math.max(0, e); } });
-    });
-    dollyTo(tb.clone().add(new THREE.Vector3(22, 15, 27)),
-      tb.clone().add(new THREE.Vector3(0, 3.5, 0)), sc.durationSec - 2.1);
-    await sleep((sc.durationSec - 2.1) * 1000);
-
-  } else if (sc.type === 'big-number') {
-    stage.className = ''; stage.innerHTML = '';
-    await flyTo(POS.prs.clone().add(new THREE.Vector3(4, 2.5, 26)),
-      POS.prs.clone(), 2.1);
-    if (!alive()) return;
-    fireBurst(anim.prBurst);
-    stage.innerHTML =
-      '<div class="headline rise">' + esc(sc.headline) + '</div>' +
-      '<div class="big cool" id="num">0</div>' +
-      '<div class="unit rise d1">' + esc(sc.unit) + '</div>' +
-      '<div class="subline rise d2">' + esc(sc.subline) + '</div>';
-    countUp(document.getElementById('num'), sc.value, 2.2);
-    dollyTo(POS.prs.clone().add(new THREE.Vector3(-11, 6, 21)),
-      POS.prs.clone(), sc.durationSec - 2.1);
-    await sleep((sc.durationSec - 2.1) * 1000);
-
-  } else {
-    stage.className = ''; stage.innerHTML = '';
-    var flight2 = flyTo(new THREE.Vector3(96, 34, 58),
-      new THREE.Vector3(100, 0, -62), sc.durationSec * 0.94);
-    await sleep(1400); if (!alive()) return;
-    stage.innerHTML =
-      '<div class="headline xl tracking"><strong>' + esc(sc.headline) + '</strong></div>' +
-      '<div class="rule rise d1"></div>' +
-      '<div class="subline rise d2">' + esc(sc.subline) + '</div>';
-    var palettes = [
-      [C.orange, C.gold, C.white], [C.magenta, C.violet, C.white],
-      [C.cyan, C.white, C.violet], [C.accent, C.magenta, C.gold]
-    ];
-    for (var k = 0; k < 5; k++) {
-      if (!alive()) break;
-      var origin = new THREE.Vector3(
-        60 + Math.random() * 80, 14 + Math.random() * 16, -40 - Math.random() * 50);
-      var fw = makeBurst(origin, isMobile ? 320 : 560, palettes[k % palettes.length], 10.5);
-      fw.gravity = -2.6; fw.life = 2.8;
-      fireBurst(fw);
-      await sleep(620);
-    }
-    await flight2;
-  }
-}
-
-async function play() {
-  var gen = ++generation;
-  replayBtn.classList.remove('done');
-  resetStations();
-  progressEl.style.transition = 'none';
-  progressEl.style.width = '0%';
-  var total = spec.scenes.reduce(function (a, s) { return a + s.durationSec; }, 0);
-  var elapsed = 0;
-  for (var i = 0; i < spec.scenes.length; i++) {
-    if (gen !== generation) return;
-    var sc = spec.scenes[i];
-    sceneCount.textContent = (i + 1) + ' / ' + spec.scenes.length;
-    progressEl.style.transition = 'width ' + sc.durationSec + 's linear';
-    (function (w) {
-      requestAnimationFrame(function () { progressEl.style.width = w + '%'; });
-    })((elapsed + sc.durationSec) / total * 100);
-    elapsed += sc.durationSec;
-    await playScene(sc, gen);
-  }
-  if (gen === generation) replayBtn.classList.add('done');
-}
-
-replayBtn.addEventListener('click', play);
-
-async function start() {
-  var specUrl = new URLSearchParams(location.search).get('spec');
-  if (specUrl) {
-    try {
-      var res = await fetch(specUrl);
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      spec = await res.json();
-      document.getElementById('sampleBadge').style.display = 'none';
-      if (spec.title) document.title = spec.title;
-    } catch (e) {
-      var el = document.getElementById('err');
-      el.style.display = 'block';
-      el.textContent = 'scene-spec を読み込めませんでした（' + specUrl + '）: ' + e.message + ' — サンプルで再生します。';
-    }
-  }
-  if (window.THREE) {
-    initThree();
-    play();
-  } else {
-    document.getElementById('err').style.display = 'block';
-    document.getElementById('err').textContent = 'Three.js を読み込めませんでした。';
-  }
-}
-start();
+})();
 </script>
 </body>
 </html>

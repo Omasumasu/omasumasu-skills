@@ -53,10 +53,12 @@
                   "type": "string"
                 },
                 "note": {
-                  "type": "string"
+                  "type": "string",
+                  "description": "ranking用 時期など（例: 3月）"
                 },
                 "value": {
-                  "type": "number"
+                  "type": "number",
+                  "description": "ranking用 積み木の高さに比例する値（変更数など）"
                 }
               },
               "required": [
@@ -124,6 +126,77 @@
             "minimum": 0,
             "maximum": 1,
             "description": "proportion用 0-1"
+          },
+          "kicker": {
+            "type": "string",
+            "description": "見出し上の小さいラベル"
+          },
+          "highlight": {
+            "type": "string",
+            "description": "headline 内でマーカー強調する部分文字列"
+          },
+          "note": {
+            "type": "string",
+            "description": "補足の小さい注記（比例の説明など）"
+          },
+          "chips": {
+            "type": "array",
+            "description": "数値チップ。省略時はシーン型ごとに value/series から自動生成される場合がある",
+            "items": {
+              "type": "object",
+              "required": [
+                "label",
+                "value"
+              ],
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                },
+                "accent": {
+                  "type": "boolean",
+                  "default": false
+                }
+              }
+            }
+          },
+          "total": {
+            "type": "number",
+            "description": "proportion用 分母（value が分子）"
+          },
+          "previousValue": {
+            "type": "number",
+            "description": "comparison用 前期間の値（value が今期間）"
+          },
+          "previousLabel": {
+            "type": "string",
+            "description": "comparison用 前期間ラベル（例: 2025）"
+          },
+          "currentLabel": {
+            "type": "string",
+            "description": "comparison用 今期間ラベル（例: 2026）"
+          },
+          "daily": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 0
+            },
+            "description": "heatmap用 日別値（52週×7日=364件以上、週優先で月曜始まり等の並びは生成側で統一）。省略時はサンプル用の決定的な疑似パターンで描かれるため、実データでは必ず入れる"
+          },
+          "peak": {
+            "type": "object",
+            "description": "heatmap用 最も濃い日",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "value": {
+                "type": "number"
+              }
+            }
           }
         },
         "required": [
@@ -140,14 +213,13 @@
     },
     "theme": {
       "type": "object",
-      "description": "世界観テーマ。presetで世界観を選び、個別色で上書きできる",
+      "description": "世界観テーマ。現行プレイヤーは単一世界観 paper-city（紙の街）に全振りで、テーマ切替はない",
       "properties": {
         "preset": {
           "enum": [
-            "pop",
-            "space",
-            "city"
-          ]
+            "paper-city"
+          ],
+          "description": "単一テーマ。複数テーマの浅い切替はしない（教訓）"
         },
         "background": {
           "type": "string"
