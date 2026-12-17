@@ -94,7 +94,11 @@
               "ranking",
               "timeline",
               "finale",
-              "proportion"
+              "proportion",
+              "heatmap",
+              "activity-clock",
+              "biggest-day",
+              "comparison"
             ]
           },
           "unit": {
