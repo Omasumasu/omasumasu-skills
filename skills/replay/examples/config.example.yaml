@@ -19,6 +19,9 @@ collectors:
   #   # 認証情報はここに書かず、環境変数やシークレット管理を使うこと
 
 theme:
+  preset: neon
   background: "#0b0e1a"
   accent: "#ff5a3c"
   text: "#ffffff"
+# theme.preset: neon | aurora | sunset | mono | sakura
+# preset を土台に background / accent / accent2 / text で上書き可能

@@ -1,1 +1,175 @@
-{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"period":{"properties":{"from":{"format":"date","type":"string"},"to":{"format":"date","type":"string"}},"required":["from","to"],"type":"object"},"privacy":{"properties":{"anonymize":{"default":true,"type":"boolean"},"minGroupSize":{"default":5,"minimum":1,"type":"integer"},"showIndividuals":{"default":false,"type":"boolean"}},"type":"object"},"scenes":{"items":{"properties":{"durationSec":{"minimum":1,"type":"number"},"headline":{"type":"string"},"items":{"items":{"properties":{"label":{"type":"string"},"note":{"type":"string"},"value":{"type":"number"}},"required":["label"],"type":"object"},"type":"array"},"series":{"items":{"properties":{"label":{"type":"string"},"value":{"type":"number"}},"required":["label","value"],"type":"object"},"type":"array"},"subline":{"type":"string"},"type":{"enum":["opening","big-number","ranking","timeline","finale"]},"unit":{"type":"string"},"value":{"type":"number"}},"required":["type","durationSec"],"type":"object"},"minItems":1,"type":"array"},"subtitle":{"type":"string"},"theme":{"properties":{"accent":{"type":"string"},"background":{"type":"string"},"text":{"type":"string"}},"type":"object"},"title":{"type":"string"}},"required":["title","period","scenes"],"title":"Replay Scene Spec","type":"object"}
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "period": {
+      "properties": {
+        "from": {
+          "format": "date",
+          "type": "string"
+        },
+        "to": {
+          "format": "date",
+          "type": "string"
+        }
+      },
+      "required": [
+        "from",
+        "to"
+      ],
+      "type": "object"
+    },
+    "privacy": {
+      "properties": {
+        "anonymize": {
+          "default": true,
+          "type": "boolean"
+        },
+        "minGroupSize": {
+          "default": 5,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "showIndividuals": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "scenes": {
+      "items": {
+        "properties": {
+          "durationSec": {
+            "minimum": 1,
+            "type": "number"
+          },
+          "headline": {
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "note": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "label"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "series": {
+            "items": {
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "subline": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "opening",
+              "big-number",
+              "ranking",
+              "timeline",
+              "finale",
+              "proportion"
+            ]
+          },
+          "unit": {
+            "type": "string"
+          },
+          "value": {
+            "type": "number"
+          },
+          "compare": {
+            "type": "object",
+            "description": "定量の文脈（換算・前年比など）",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              }
+            }
+          },
+          "ratio": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "proportion用 0-1"
+          }
+        },
+        "required": [
+          "type",
+          "durationSec"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "subtitle": {
+      "type": "string"
+    },
+    "theme": {
+      "type": "object",
+      "description": "テーマ。presetで土台を選び、個別色で上書きできる",
+      "properties": {
+        "preset": {
+          "enum": [
+            "neon",
+            "aurora",
+            "sunset",
+            "mono",
+            "sakura"
+          ]
+        },
+        "background": {
+          "type": "string"
+        },
+        "accent": {
+          "type": "string"
+        },
+        "accent2": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        }
+      }
+    },
+    "title": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "title",
+    "period",
+    "scenes"
+  ],
+  "title": "Replay Scene Spec",
+  "type": "object"
+}
