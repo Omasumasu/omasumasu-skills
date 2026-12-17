@@ -136,15 +136,13 @@
     },
     "theme": {
       "type": "object",
-      "description": "テーマ。presetで土台を選び、個別色で上書きできる",
+      "description": "世界観テーマ。presetで世界観を選び、個別色で上書きできる",
       "properties": {
         "preset": {
           "enum": [
-            "neon",
-            "aurora",
-            "sunset",
-            "mono",
-            "sakura"
+            "pop",
+            "space",
+            "city"
           ]
         },
         "background": {
