@@ -11,7 +11,7 @@ Three.js を使った映像表現で再生する。
 
 ```
 [Collector]        [Story / Scene Spec]       [Player]
-Git / タスク管理  →  AIが集計・構成して    →   Three.js + DOM/GSAP
+Git / タスク管理  →  AIが集計・構成して    →   Three.js（3Dステーション＋カメラワーク）
 ツール等のアダプタ    シーン仕様JSONを生成       で再生・動画化
 ```
 
@@ -44,10 +44,12 @@ Git / タスク管理  →  AIが集計・構成して    →   Three.js + DOM/G
    シーン仕様JSONを生成させる（手書きでもよい。例は `examples/scene-spec.example.json`）
 3. プレイヤーで再生する
    ```bash
-   cd player && python3 -m http.server 8000
-   # http://localhost:8000/?spec=/examples/scene-spec.example.json
+   cd skills/replay && python3 -m http.server 8000
+   # http://localhost:8000/player/?spec=../examples/scene-spec.example.json
    ```
-   ※ examples を参照する場合はリポジトリルートでサーバを立てること。
+   `?spec=` を付けなければ内蔵サンプル spec で再生される。プレイヤーは
+   Three.js を同梱（`player/assets/three.min.js`、MIT）しているので
+   オフラインでも同じ画で再生できる。
 
 ## シーンの型
 
