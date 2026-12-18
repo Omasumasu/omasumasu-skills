@@ -2,26 +2,23 @@
 period:
   from: 2026-01-01
   to: 2026-12-31
+timezone: Asia/Tokyo   # 日付・時刻の集計基準。活動時計の意味が変わるので明示する
 
 privacy:
   showIndividuals: false   # 個人ランキングを出すか（デフォルト false）
   anonymize: true          # 個人を出す場合に匿名化するか
-  minGroupSize: 5          # これ未満のグループ集計は表示しない
+  minGroupSize: 5          # これ未満の人数では個人別を出さない（コードで強制）
 
 collectors:
   git:
     repos:
       - /path/to/repo-a
       - /path/to/repo-b
-  # タスク管理ツールはアダプタで差し替え（任意）
-  # taskTracker:
-  #   type: github-issues   # github-issues | jira | linear | backlog
-  #   # 認証情報はここに書かず、環境変数やシークレット管理を使うこと
+  # タスク管理ツールは CSV エクスポート + マッピングで吸収する（任意）
+  # taskCsv:
+  #   csv: /path/to/tasks.csv
+  #   mapping: examples/task-mapping.example.json  # 列名と完了ステータス
+  #   sourceName: jira  # jira | linear | backlog | github-issues | ...
 
 theme:
-  preset: pop
-  background: "#0b0e1a"
-  accent: "#ff5a3c"
-  text: "#ffffff"
-# theme.preset: pop | space | city （世界観テーマ）
-# preset を土台に background / accent / accent2 / text で上書き可能
+  preset: paper-city   # 現行プレイヤーは単一世界観のみ。テーマ切替はない

@@ -36,12 +36,26 @@ Git / タスク管理  →  AIが集計・構成して    →   Three.js（紙�
 
 ## 使い方（MVP）
 
-1. Git リポジトリで集計する
+1. Git リポジトリで集計する（出力は正規化メトリクス v1。
+   契約は `schema/metrics.schema.json`）
    ```bash
-   python3 collectors/git_stats.py --repo /path/to/repo --year 2026 --out stats.json
+   python3 collectors/git_stats.py --repo /path/to/repo --year 2026 --out metrics.json
    ```
-2. AIエージェントに `skill/SKILL.md` を読ませ、stats.json から
-   シーン仕様JSONを生成させる（手書きでもよい。例は `examples/scene-spec.example.json`）
+   タスク管理ツール（Jira / Linear / Backlog / GitHub Issues 等）は
+   CSV エクスポートをマッピングで吸収して統合できる:
+   ```bash
+   python3 collectors/task_csv.py --csv tasks.csv \
+     --mapping examples/task-mapping.example.json --year 2026 --out tasks.json
+   python3 collectors/merge_metrics.py metrics.json tasks.json --out all.json
+   ```
+   取れない数字（Git だけでは数えられない PR 数など）は 0 ではなく
+   `availability` に理由つきで残る。AI はそこにある数字だけを使う。
+2. AIエージェントに `skill/SKILL.md` を読ませ、metrics.json から
+   シーン仕様JSONを生成させる（手書きでもよい。例は `examples/scene-spec.example.json`）。
+   生成後は決定的に検証する:
+   ```bash
+   python3 tools/validate_spec.py spec.json --metrics metrics.json
+   ```
 3. プレイヤーで再生する
    ```bash
    cd skills/replay && python3 -m http.server 8000
@@ -78,8 +92,10 @@ Git / タスク管理  →  AIが集計・構成して    →   Three.js（紙�
 
 ## ロードマップ
 
-- [ ] タスク管理アダプタ（GitHub Issues / Jira / Linear）のリファレンス実装
+- [x] 正規化メトリクス v1 + 汎用タスクCSVアダプタ（マッピング方式）
+- [ ] ホスティング側アダプタ（GitHub PR 数・マージ率）
 - [ ] スプリント／ベロシティのシーン型
+- [ ] 音（ビート同期）と縦型9:16／ポスター書き出し
 - [ ] ヘッドレスフレーム書き出し → ffmpeg で MP4 化
 - [ ] 別テーマ（色替えではなく世界観ごと深く作る場合のみ）
 

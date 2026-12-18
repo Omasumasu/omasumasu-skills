@@ -45,12 +45,31 @@ Apple Music Replay のような映像コンテンツに仕立てるスキル。
 ## アダプタの考え方
 
 会社・チームごとにタスク管理ツールは違う。Collector はアダプタ形式とし、
-出力JSONの形だけを共通契約にする。
+出力は**正規化メトリクス v1**（`schema/metrics.schema.json`）に統一する。
+ツール固有の概念（何をもって完了か、ポイントの意味、スプリント／
+サイクル／マイルストーン、タイムゾーン）はアダプタ側で吸収し、
+シーン仕様を作る AI には正規化済みの数字だけを渡す。
 
-- 標準: Git（コミット、PR、リリースタグ、リポジトリ）
-- 任意アダプタ例: GitHub Issues / Jira / Linear / Backlog
-  （スプリント、ベロシティ、完了チケット数）
-- アダプタが無い環境でも Git だけで成立させること
+- 標準: `collectors/git_stats.py`（総量・月別・日別・時間帯別・
+  最大の1日・前期間総量・リリース変更行数・貢献者数）
+- タスク管理: `collectors/task_csv.py`。Jira / Linear / Backlog /
+  GitHub Issues 等の CSV エクスポートを、マッピングJSON
+  （`examples/task-mapping.example.json`：列名＋完了ステータス）で吸収する。
+  API アダプタを書く場合も出力は同じ v1 にすること
+- 統合: `collectors/merge_metrics.py` で複数出力を1ファイルに束ねる
+  （期間が食い違う入力はエラー）
+- **取れない数字は 0 と偽らない**: `availability` に
+  `available: false` と理由を残す。例: PR 数・マージ率は Git だけでは
+  数えられない（ホスティング側アダプタが必要。マージコミット数は別項目）。
+  ポイント列が無いツールでは `pointsCompleted: null`。
+  完了日が無いツールでは作成日で近似し、その旨を理由に残す
+- プライバシーはコードで強制する: `minGroupSize` 未満の人数では
+  `showIndividuals: true` でも個人別を出さない。匿名ラベルは連番
+- アダプタが無い環境でも Git だけで成立させること。その場合
+  proportion（マージ率）等のシーンは作らない（数字を捏造しない）
+- 生成したシーン仕様は `tools/validate_spec.py spec.json
+  --metrics metrics.json` で決定的に検証する（heatmap の daily 欠落、
+  合計不一致、ratio 不一致などを落とす）
 
 ## ビジュアライズ第一（必須要件）
 

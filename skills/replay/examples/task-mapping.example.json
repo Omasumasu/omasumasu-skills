@@ -1,0 +1,1 @@
+{"_comment":"タスク管理ツールのCSV列名マッピング例（Jira風）。Linear/Backlog/GitHub Issues等は列名と完了ステータスを差し替える。points/cycle/completedAt は無いツールでは省略してよい（その場合 pointsCompleted は null になり、完了日は作成日で近似したことが availability に残る）。担当者列は意図的に読まない。","columns":{"completedAt":"Resolved","createdAt":"Created","cycle":"Sprint","points":"Story Points","status":"Status"},"completedStatuses":["Done","完了","Closed","Resolved"]}
