@@ -121,6 +121,13 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;align-item
 body[data-tone="dark"] .ctl:hover{color:var(--ink)}
 #replayBtn{background:var(--yellow);border-color:var(--yellow);color:var(--ink)}
 #replayBtn:hover{background:var(--ink);border-color:var(--ink);color:var(--yellow)}
+#soundBtn[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:var(--ink)}
+#posterBtn{background:var(--coral);border-color:var(--coral);color:#fff}
+#posterBtn:hover{background:var(--ink);border-color:var(--ink);color:var(--cream)}
+/* ビートに同期して跳ねるドット（音が鳴っていなくても拍が見える） */
+#beatDot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--coral);
+  margin-left:8px;vertical-align:2px;transform:scale(calc(1 + var(--pulse,0)*.9));
+  box-shadow:0 0 0 calc(var(--pulse,0)*7px) rgba(239,71,111,.22)}
 
 /* ---------- stage typography ---------- */
 #stage{position:fixed;inset:0;z-index:6;pointer-events:none;padding:11vh clamp(20px,6vw,84px) 15vh;
@@ -237,6 +244,8 @@ body[data-tone="dark"] h2.head .hl{color:var(--ink)}
   .plabel .pl{font-size:9px}
   #sceneName{display:none}
   footer{justify-content:flex-end}
+  .controls{flex-wrap:wrap;justify-content:flex-end}
+  .ctl{min-width:42px;height:42px;padding:0 11px;font-size:12px}
   .chip{padding:8px 13px}
 }
 @media (prefers-reduced-motion:reduce){.fade-up,h1.mega .row span{animation:none}#wipe.go::before,#wipe.go::after{animation:none;opacity:0}}
@@ -251,7 +260,7 @@ body[data-tone="dark"] h2.head .hl{color:var(--ink)}
 <div id="wipe" aria-hidden="true"></div>
 
 <header>
-  <div class="brand" id="brand"><span>TEAM REPLAY</span><b>2026</b></div>
+  <div class="brand" id="brand"><span>TEAM REPLAY</span><b>2026</b><i id="beatDot" aria-hidden="true"></i></div>
   <nav id="segments" aria-label="シーン移動"></nav>
   <div class="sample" id="sampleBadge">SAMPLE DATA</div>
 </header>
@@ -265,6 +274,8 @@ body[data-tone="dark"] h2.head .hl{color:var(--ink)}
     <button class="ctl" id="prevBtn" type="button" aria-label="前のシーン">←</button>
     <button class="ctl" id="pauseBtn" type="button" aria-label="一時停止">❚❚</button>
     <button class="ctl" id="nextBtn" type="button" aria-label="次のシーン">→</button>
+    <button class="ctl" id="soundBtn" type="button" aria-pressed="false" aria-label="音のオン・オフ">♪ 音</button>
+    <button class="ctl" id="posterBtn" type="button" aria-label="今のシーンをポスター画像として保存">⬇ ポスター</button>
     <button class="ctl" id="replayBtn" type="button">↻ もう一度</button>
   </div>
 </footer>
@@ -290,6 +301,9 @@ body[data-tone="dark"] h2.head .hl{color:var(--ink)}
    PR 456/524=87%、前年1,046→1,234（+18%）。
    Three.js は assets/three.min.js を同梱し、オフラインでも再生できる
    （Webフォントが読めない環境ではシステムフォントにフォールバック）。
+   音: WebAudio 生成ビート（BPM126、外部音源なし）。シーン尺を小節に
+   量子化し遷移を小節頭に同期。♪ボタンで切替、?sound=0 で無音開始。
+   ポスター: ⬇ボタンで今のシーンを縦型9:16（1080×1920）PNG保存。
    ===================================================================== */
 var C = { cream:0xf4efe6, ink:0x14213d, yellow:0xffd23f, teal:0x06d6a0, coral:0xef476f,
           tealDeep:0x0a8f6e, tealPale:0xd9f2e7, coralPale:0xfbd9e2, inkSoft:0x2a3a5f, sand:0xe9dfc9 };
@@ -1562,7 +1576,8 @@ function buildScenes(spec){
     for(var k in meta)scene[k]=meta[k];
     scene.type=d.type;
     scene.data=d;
-    scene.dur=d.durationSec||meta.dur;
+    /* 尺は小節に量子化し、遷移がビートの小節頭に乗るようにする */
+    scene.dur=Math.max(2,Math.round((d.durationSec||meta.dur)/BAR_SEC))*BAR_SEC;
     scene.html=sceneHtml(d,spec);
     return scene;
   });
@@ -1617,6 +1632,270 @@ function resize(){
   camera.updateProjectionMatrix();
 }
 addEventListener('resize',resize);
+
+/* =====================================================================
+   音との同期: WebAudio 生成ビート（外部音源なし＝オフライン可）
+   固定テンポ BPM 126。シーン尺は小節（4拍）に量子化するので、
+   遷移は必ず小節頭（ダウンビート）に乗り、コードもシーンで変わる。
+   音はブラウザの自動再生制限のため、最初の操作で鳴り始める。
+   ?sound=0 で最初から無音。reduced-motion 環境では既定で無音。
+   ===================================================================== */
+var BPM=126, BEAT_SEC=60/BPM, BAR_SEC=BEAT_SEC*4, STEP_SEC=BEAT_SEC/2; /* 8分音符 */
+var soundOn=!reduced && new URLSearchParams(location.search).get('sound')!=='0';
+var audioCtx=null,masterGain=null,schedTimer=null,nextStep=0,beatEpoch=0,beatPulse=0;
+/* コード進行（MIDIルート）: C - F - Am - G のポップ進行をシーンで回す */
+var CHORDS=[[48,52,55,59],[41,45,48,53],[45,48,52,55],[43,47,50,53]];
+function midiHz(m){return 440*Math.pow(2,(m-69)/12);}
+function ensureAudio(){
+  if(audioCtx)return true;
+  var AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC)return false;
+  audioCtx=new AC();
+  var comp=audioCtx.createDynamicsCompressor();
+  comp.threshold.value=-18;comp.ratio.value=6;
+  masterGain=audioCtx.createGain();
+  masterGain.gain.value=soundOn?0.5:0;
+  masterGain.connect(comp);comp.connect(audioCtx.destination);
+  return true;
+}
+function noiseBuffer(){
+  if(noiseBuffer._b)return noiseBuffer._b;
+  var len=audioCtx.sampleRate*1.2,buf=audioCtx.createBuffer(1,len,audioCtx.sampleRate);
+  var ch=buf.getChannelData(0);
+  for(var i=0;i<len;i++)ch[i]=Math.random()*2-1;
+  return noiseBuffer._b=buf;
+}
+function env(g,t,peak,dur){
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(peak,t+0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+}
+function kick(t,vol){
+  var o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.frequency.setValueAtTime(150,t);
+  o.frequency.exponentialRampToValueAtTime(44,t+0.12);
+  env(g,t,vol||0.9,0.24);o.connect(g);g.connect(masterGain);o.start(t);o.stop(t+0.26);
+}
+function hat(t,open,vol){
+  var s=audioCtx.createBufferSource();s.buffer=noiseBuffer();
+  var f=audioCtx.createBiquadFilter();f.type='highpass';f.frequency.value=7500;
+  var g=audioCtx.createGain();env(g,t,vol||0.16,open?0.22:0.05);
+  s.connect(f);f.connect(g);g.connect(masterGain);s.start(t);s.stop(t+0.3);
+}
+function clap(t){
+  for(var i=0;i<3;i++){
+    var s=audioCtx.createBufferSource();s.buffer=noiseBuffer();
+    var f=audioCtx.createBiquadFilter();f.type='bandpass';f.frequency.value=1700;f.Q.value=1.4;
+    var g=audioCtx.createGain();env(g,t+i*0.012,0.32,0.16);
+    s.connect(f);f.connect(g);g.connect(masterGain);s.start(t+i*0.012);s.stop(t+0.25);
+  }
+}
+function bassNote(t,midi){
+  var o=audioCtx.createOscillator();o.type='triangle';o.frequency.value=midiHz(midi);
+  var f=audioCtx.createBiquadFilter();f.type='lowpass';
+  f.frequency.setValueAtTime(900,t);f.frequency.exponentialRampToValueAtTime(240,t+STEP_SEC);
+  var g=audioCtx.createGain();env(g,t,0.42,STEP_SEC*0.95);
+  o.connect(f);f.connect(g);g.connect(masterGain);o.start(t);o.stop(t+STEP_SEC);
+}
+function pluck(t,midi,vol){
+  var o=audioCtx.createOscillator();o.type='square';o.frequency.value=midiHz(midi);
+  var f=audioCtx.createBiquadFilter();f.type='lowpass';f.frequency.value=2600;
+  var g=audioCtx.createGain();env(g,t,vol||0.07,0.32);
+  o.connect(f);f.connect(g);g.connect(masterGain);o.start(t);o.stop(t+0.36);
+}
+function padChord(t,chord){
+  chord.forEach(function(m){
+    var o=audioCtx.createOscillator();o.type='sawtooth';o.frequency.value=midiHz(m+12);
+    o.detune.value=(Math.random()*10-5);
+    var f=audioCtx.createBiquadFilter();f.type='lowpass';f.frequency.value=1100;
+    var g=audioCtx.createGain();
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(0.028,t+0.4);
+    g.gain.setValueAtTime(0.028,t+BAR_SEC-0.35);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+BAR_SEC);
+    o.connect(f);f.connect(g);g.connect(masterGain);o.start(t);o.stop(t+BAR_SEC+0.05);
+  });
+}
+/* 遷移の種類で音色が変わるスイープ（whoosh） */
+function whoosh(kind,dur){
+  if(!audioCtx||!soundOn||audioCtx.state!=='running')return;
+  var t=audioCtx.currentTime+0.02;
+  var s=audioCtx.createBufferSource();s.buffer=noiseBuffer();s.loop=true;
+  var f=audioCtx.createBiquadFilter();f.type='bandpass';f.Q.value=2.2;
+  var up=(kind==='dive'||kind==='drop'||kind==='burst'||kind==='donut');
+  f.frequency.setValueAtTime(up?320:2600,t);
+  f.frequency.exponentialRampToValueAtTime(up?2800:300,t+Math.max(0.3,dur*0.8));
+  var g=audioCtx.createGain();
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(0.14,t+dur*0.4);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur*0.92);
+  s.connect(f);f.connect(g);g.connect(masterGain);s.start(t);s.stop(t+dur);
+}
+function scheduleStep(step,t){
+  var bar=Math.floor(step/8),s8=step%8;
+  var chord=CHORDS[Math.abs(current)%CHORDS.length];
+  var finale=current===SCENES.length-1;
+  if(s8%2===0)kick(t,finale?1:0.85);            /* 4つ打ち */
+  if(s8===2||s8===6)clap(t);                    /* 2・4拍 */
+  hat(t,s8===7,s8%2?0.15:0.07);                 /* 裏拍ハット */
+  if(s8===0)padChord(t,chord);                  /* 小節頭でコード */
+  var bassPat=[0,-1,0,-1,12,-1,0,7];
+  if(bassPat[s8]>=0)bassNote(t,chord[0]+bassPat[s8]);
+  /* きらめくアルペジオ（小節ごとに散らす。finale は密に） */
+  var arp=[0,2,1,3,2,1,3,2];
+  if(finale||s8%2===1)pluck(t,chord[arp[s8]]+24,finale?0.09:0.055);
+  if(s8===0&&bar%4===3)pluck(t,chord[3]+36,0.08); /* 4小節ごとの合いの手 */
+}
+function schedulerTick(){
+  if(!audioCtx||audioCtx.state!=='running')return;
+  var nowPerf=performance.now();
+  while(true){
+    var stepPerf=beatEpoch+nextStep*STEP_SEC*1000;
+    var ahead=(stepPerf-nowPerf)/1000;
+    if(ahead>0.14)break;
+    if(ahead>-0.05)scheduleStep(nextStep,audioCtx.currentTime+Math.max(0,ahead));
+    nextStep++;
+  }
+}
+function resetBeatGrid(nowPerf){
+  beatEpoch=nowPerf;nextStep=0;
+}
+function startAudio(){
+  if(!ensureAudio())return;
+  if(audioCtx.state==='suspended')audioCtx.resume();
+  if(masterGain)masterGain.gain.linearRampToValueAtTime(soundOn?0.5:0,audioCtx.currentTime+0.15);
+  if(!schedTimer)schedTimer=setInterval(schedulerTick,40);
+  updateSoundBtn();
+}
+function updateSoundBtn(){
+  var b=document.getElementById('soundBtn');
+  var audible=soundOn&&audioCtx&&audioCtx.state==='running';
+  b.setAttribute('aria-pressed',audible?'true':'false');
+  b.textContent=soundOn?'♪ 音ON':'♪ 音OFF';
+}
+
+/* =====================================================================
+   ポスター書き出し: 今のシーンを縦型 9:16（1080×1920）の1枚絵に。
+   3D景色を縦構図で描き直し、spec の数字と文言をタイポグラフィで重ねる。
+   ===================================================================== */
+var currentSpec=null;
+function wrapText(ctx,text,maxW){
+  var lines=[];
+  String(text||'').split('\n').forEach(function(para){
+    var line='';
+    for(var i=0;i<para.length;i++){
+      var test=line+para[i];
+      if(ctx.measureText(test).width>maxW&&line){lines.push(line);line=para[i];}
+      else line=test;
+    }
+    if(line)lines.push(line);
+  });
+  return lines;
+}
+function posterHeadline(d){
+  if(d.type==='big-number')return fmt(d.value||0)+(d.unit?' '+d.unit:'');
+  if(d.type==='proportion')return Math.round((d.ratio!=null?d.ratio:(d.total?d.value/d.total:0))*100)+'%';
+  if(d.type==='biggest-day')return fmt(d.value||0)+(d.unit?' '+d.unit:'');
+  return d.headline||'';
+}
+function exportPoster(){
+  if(!renderer||current<0)return;
+  var s=SCENES[current],d=s.data,W=1080,H=1920;
+  var prevPos=camera.position.clone(),prevTgt=currentTarget.clone();
+  districts[current].update(99,performance.now()); /* アニメを最終形に */
+  renderer.setPixelRatio(1);
+  renderer.setSize(W,H,false);
+  camera.aspect=W/H;camera.fov=58;camera.updateProjectionMatrix();
+  camera.position.copy(camVec(s.cam,current));
+  currentTarget.set(s.tgt[0]+current*70,s.tgt[1],s.tgt[2]);
+  camera.lookAt(currentTarget);
+  scene.background.set(s.sky);scene.fog.color.copy(scene.background);
+  renderer.render(scene,camera);
+  var cv=document.createElement('canvas');cv.width=W;cv.height=H;
+  var ctx=cv.getContext('2d');
+  ctx.drawImage(renderer.domElement,0,0,W,H);
+  /* 復元（次フレームで通常描画に戻る） */
+  camera.position.copy(prevPos);currentTarget.copy(prevTgt);
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+  resize();
+  /* --- タイポグラフィを重ねる --- */
+  var dark=s.tone==='dark';
+  var fg=dark?'#f4efe6':'#14213d',soft=dark?'rgba(244,239,230,.78)':'rgba(20,33,61,.72)';
+  var grad=ctx.createLinearGradient(0,0,0,H*0.42);
+  grad.addColorStop(0,dark?'rgba(20,33,61,.72)':'rgba(244,239,230,.82)');
+  grad.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=grad;ctx.fillRect(0,0,W,H*0.42);
+  var grad2=ctx.createLinearGradient(0,H*0.78,0,H);
+  grad2.addColorStop(0,'rgba(0,0,0,0)');
+  grad2.addColorStop(1,dark?'rgba(20,33,61,.8)':'rgba(244,239,230,.88)');
+  ctx.fillStyle=grad2;ctx.fillRect(0,H*0.78,W,H*0.22);
+  /* ハーフトーンの隅 */
+  ctx.fillStyle=dark?'rgba(244,239,230,.35)':'rgba(20,33,61,.3)';
+  for(var y=36;y<360;y+=34)for(var x=36;x<360;x+=34){
+    var r=5*(1-Math.hypot(x,y)/520);if(r<0.6)continue;
+    ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();
+  }
+  var M=84; /* 余白 */
+  ctx.fillStyle='#ef476f';ctx.fillRect(M,120,64,8);
+  ctx.fillStyle=fg;ctx.textBaseline='alphabetic';
+  ctx.font='600 30px "IBM Plex Mono",monospace';
+  ctx.fillText(String(d.kicker||s.name).toUpperCase(),M+84,134);
+  var head=posterHeadline(d);
+  var big=(d.type==='big-number'||d.type==='proportion'||d.type==='biggest-day');
+  ctx.font='italic 900 '+(big?190:96)+'px Archivo,"Zen Kaku Gothic New",sans-serif';
+  ctx.fillStyle=fg;
+  var lines=wrapText(ctx,head,W-M*2);
+  var ly=big?420:330;
+  lines.forEach(function(l){ctx.fillText(l,M,ly);ly+=big?200:118;});
+  var sub=d.type==='big-number'?(d.headline||''):
+          d.type==='proportion'?(d.headline||''):
+          (d.subline||d.note||'');
+  if(sub){
+    ctx.font='700 40px "Zen Kaku Gothic New",sans-serif';ctx.fillStyle=soft;
+    wrapText(ctx,sub,W-M*2).forEach(function(l){ctx.fillText(l,M,ly+16);ly+=58;});
+  }
+  /* チップ（spec の数字をそのまま） */
+  var chips=d.chips||[];
+  if(d.type==='proportion')chips=[{label:'マージ済み',value:fmt(d.value||0)+'件'},
+                                  {label:'開かれたPR',value:fmt(d.total||0)+'件'}];
+  if(d.type==='comparison')chips=[
+    {label:String(d.previousLabel||'前年'),value:fmt(d.previousValue||0)},
+    {label:String(d.currentLabel||'今年'),value:fmt(d.value||0)}];
+  var cx=M,cy=H-330;
+  chips.slice(0,3).forEach(function(c){
+    ctx.font='900 52px Archivo,"Zen Kaku Gothic New",sans-serif';
+    var vw=ctx.measureText(String(c.value)).width;
+    ctx.font='600 24px "IBM Plex Mono",monospace';
+    var lw=ctx.measureText(String(c.label)).width;
+    var bw=Math.max(vw,lw)+56;
+    if(cx+bw>W-M){cx=M;cy+=150;}
+    ctx.fillStyle='#f4efe6';ctx.strokeStyle='#14213d';ctx.lineWidth=3;
+    ctx.beginPath();ctx.roundRect(cx+8,cy+8,bw,118,18);ctx.fillStyle='rgba(20,33,61,.85)';ctx.fill();
+    ctx.beginPath();ctx.roundRect(cx,cy,bw,118,18);ctx.fillStyle='#f4efe6';ctx.fill();ctx.stroke();
+    ctx.fillStyle='rgba(20,33,61,.6)';ctx.font='600 24px "IBM Plex Mono",monospace';
+    ctx.fillText(String(c.label),cx+28,cy+44);
+    ctx.fillStyle='#14213d';ctx.font='900 52px Archivo,"Zen Kaku Gothic New",sans-serif';
+    ctx.fillText(String(c.value),cx+28,cy+100);
+    cx+=bw+26;
+  });
+  /* フッター: ブランド＋シーン名＋期間 */
+  ctx.fillStyle=fg;ctx.font='italic 900 44px Archivo,sans-serif';
+  var title=String((currentSpec&&currentSpec.title)||'Replay');
+  ctx.fillText(title.toUpperCase(),M,H-96);
+  ctx.font='600 26px "IBM Plex Mono",monospace';ctx.fillStyle=soft;
+  var period=currentSpec&&currentSpec.period?
+    currentSpec.period.from+' — '+currentSpec.period.to:'';
+  ctx.fillText(s.jp+(period?'  ·  '+period:''),M,H-52);
+  ctx.strokeStyle=fg;ctx.lineWidth=4;ctx.strokeRect(26,26,W-52,H-52);
+  cv.toBlob(function(blob){
+    if(!blob)return;
+    var a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download='replay-poster-'+(current+1<10?'0':'')+(current+1)+'-'+s.type+'.png';
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
+  },'image/png');
+}
 
 /* ---------------- playback ---------------- */
 var current=-1, sceneStart=0, paused=false, pauseOffset=0, finished=false;
@@ -1678,6 +1957,10 @@ function goTo(idx){
   prevDistrict=prev;
   var jump=Math.abs(idx-prev);
   transDur=reduced?0:(TRANS_DUR[transKind]+(jump>1?Math.min(.7,(jump-1)*.18):0));
+  resetBeatGrid(now); /* シーン開始＝小節頭。ビートと遷移を同期させる */
+  if(soundOn&&audioCtx&&masterGain&&audioCtx.state==='running')
+    masterGain.gain.linearRampToValueAtTime(0.5,audioCtx.currentTime+0.2);
+  if(prev!==-1)whoosh(transKind,transDur);
   camFrom.copy(camera.position);
   tgtFrom.copy(currentTarget);
   camTo.copy(camVec(s.cam,idx));
@@ -1819,6 +2102,7 @@ function applyTransition(tp,now,elapsed){
     var drift=Math.min(1,Math.max(0,(elapsed-transDur)/2));
     camera.position.x+=Math.sin(now*.00016+current)*.55*drift;
     camera.position.y+=Math.sin(now*.00021+current*2)*.28*drift;
+    camera.position.y+=beatPulse*.09*drift; /* 拍で小さく跳ねる */
   }
   camera.lookAt(currentTarget);
   if(roll)camera.rotateZ(roll);
@@ -1838,8 +2122,14 @@ function frame(){
   var now=performance.now();
   var s=SCENES[current];
   var elapsed=paused?pauseOffset:(now-sceneStart)/1000;
+  /* ビートのパルス（カメラとドットが拍で跳ねる） */
+  var phase=((now-beatEpoch)/1000/BEAT_SEC)%1;
+  beatPulse=(paused||reduced)?0:Math.exp(-phase*5.5);
+  document.documentElement.style.setProperty('--pulse',beatPulse.toFixed(3));
   if(!paused&&elapsed>=s.dur){
     if(current<SCENES.length-1){goTo(current+1);return;}
+    if(!finished&&audioCtx&&masterGain) /* 終幕でビートをフェードアウト */
+      masterGain.gain.linearRampToValueAtTime(0,audioCtx.currentTime+1.2);
     finished=true;elapsed=s.dur;
   }
   /* カメラ（境界ごとに違う遷移パス） */
@@ -1869,14 +2159,34 @@ function frame(){
 document.getElementById('nextBtn').addEventListener('click',function(){goTo(Math.min(SCENES.length-1,current+1));});
 document.getElementById('prevBtn').addEventListener('click',function(){goTo(Math.max(0,current-1));});
 document.getElementById('replayBtn').addEventListener('click',function(){goTo(0);});
+var pauseAt=0;
 document.getElementById('pauseBtn').addEventListener('click',function(){
   if(finished){goTo(0);return;}
   paused=!paused;
-  if(paused)pauseOffset=(performance.now()-sceneStart)/1000;
-  else sceneStart=performance.now()-pauseOffset*1000;
+  if(paused){
+    pauseOffset=(performance.now()-sceneStart)/1000;
+    pauseAt=performance.now();
+    if(audioCtx&&audioCtx.state==='running')audioCtx.suspend();
+  }else{
+    sceneStart=performance.now()-pauseOffset*1000;
+    beatEpoch+=performance.now()-pauseAt; /* 拍の位相を保ったまま再開 */
+    if(soundOn)startAudio();
+  }
   this.textContent=paused?'▶':'❚❚';
   this.setAttribute('aria-label',paused?'再生':'一時停止');
 });
+document.getElementById('soundBtn').addEventListener('click',function(){
+  soundOn=!soundOn;
+  if(soundOn)startAudio();
+  else if(masterGain)masterGain.gain.linearRampToValueAtTime(0,audioCtx.currentTime+0.12);
+  updateSoundBtn();
+});
+document.getElementById('posterBtn').addEventListener('click',exportPoster);
+/* 自動再生制限対策: 最初の操作で音を起こす（ミュート中は起こさない） */
+addEventListener('pointerdown',function(){
+  if(soundOn&&!paused)startAudio();
+},{passive:true});
+updateSoundBtn();
 addEventListener('keydown',function(e){
   if(e.key==='ArrowRight')goTo(Math.min(SCENES.length-1,current+1));
   else if(e.key==='ArrowLeft')goTo(Math.max(0,current-1));
@@ -1888,13 +2198,14 @@ var started=false;
 function start(spec,isSample){
   if(started)return;
   SCENES=buildScenes(spec); /* 不正な spec はここで throw し、呼び出し側でサンプルに落とす */
-  started=true;
+  started=true;currentSpec=spec;
   if(spec.title)document.title=spec.title;
   var title=String(spec.title||'Replay');
   var m=title.match(/^(.*?)\s*(\d{4})$/);
-  document.getElementById('brand').innerHTML=m
+  document.getElementById('brand').innerHTML=(m
     ? '<span>'+esc(m[1].toUpperCase())+'</span><b>'+esc(m[2])+'</b>'
-    : '<span>'+esc(title.toUpperCase())+'</span>';
+    : '<span>'+esc(title.toUpperCase())+'</span>')
+    +'<i id="beatDot" aria-hidden="true"></i>';
   document.getElementById('sampleBadge').style.display=isSample?'':'none';
   initThree();
   buildSegments();
