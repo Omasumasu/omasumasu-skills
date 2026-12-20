@@ -14,6 +14,7 @@
 :root{
   --cream:#f4efe6; --ink:#14213d; --yellow:#ffd23f; --teal:#06d6a0; --coral:#ef476f;
   --fg:var(--ink); --fg-soft:rgba(20,33,61,.68); --line:rgba(20,33,61,.22);
+  --shadow-ink:rgba(20,33,61,.85); --grain-alpha:.07; --halftone-alpha:.16;
 }
 body[data-tone="dark"]{--fg:var(--cream);--fg-soft:rgba(244,239,230,.72);--line:rgba(244,239,230,.28)}
 html,body{height:100%}
@@ -25,7 +26,7 @@ body{background:var(--cream);color:var(--fg);overflow:hidden;
 .grain{position:fixed;inset:0;z-index:5;pointer-events:none;opacity:.5;mix-blend-mode:multiply;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.07'/%3E%3C/svg%3E")}
 body[data-tone="dark"] .grain{mix-blend-mode:screen}
-.halftone{position:fixed;z-index:4;pointer-events:none;width:34vmin;height:34vmin;opacity:.16;
+.halftone{position:fixed;z-index:4;pointer-events:none;width:34vmin;height:34vmin;opacity:var(--halftone-alpha);
   background-image:radial-gradient(circle,var(--fg) 1.6px,transparent 2px);background-size:13px 13px;
   -webkit-mask-image:radial-gradient(circle at 0 0,#000,transparent 72%);mask-image:radial-gradient(circle at 0 0,#000,transparent 72%)}
 .halftone.tl{top:0;left:0}
@@ -128,6 +129,9 @@ body[data-tone="dark"] .ctl:hover{color:var(--ink)}
 #beatDot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--coral);
   margin-left:8px;vertical-align:2px;transform:scale(calc(1 + var(--pulse,0)*.9));
   box-shadow:0 0 0 calc(var(--pulse,0)*7px) rgba(239,71,111,.22)}
+/* 拍で刻む数字: カウンターはビートごとに跳ねて進む */
+.beat-num{display:inline-block;transform-origin:50% 85%;
+  transform:scale(calc(1 + var(--pulse,0)*.045))}
 
 /* ---------- stage typography ---------- */
 #stage{position:fixed;inset:0;z-index:6;pointer-events:none;padding:11vh clamp(20px,6vw,84px) 15vh;
@@ -189,12 +193,12 @@ body[data-tone="dark"] h2.head .hl{color:var(--ink)}
   font-variant-numeric:tabular-nums;letter-spacing:-.03em}
 .big-num .unit{font-size:.22em;font-style:normal;letter-spacing:.24em;margin-left:.35em;vertical-align:.9em}
 .big-num.coral{color:var(--coral)} .big-num.yellow{color:var(--yellow)} .big-num.teal{color:var(--teal)}
-.sub.plate{margin-top:3vmin;background:var(--cream);border:1.5px solid var(--ink);border-radius:12px;padding:12px 20px;width:fit-content;max-width:min(520px,86vw);color:var(--ink);box-shadow:6px 6px 0 var(--ink)}
+.sub.plate{margin-top:3vmin;background:var(--cream);border:1.5px solid var(--ink);border-radius:12px;padding:12px 20px;width:fit-content;max-width:min(520px,86vw);color:var(--ink);box-shadow:6px 6px 0 var(--shadow-ink)}
 .note{font-family:"IBM Plex Mono",monospace;font-size:clamp(10px,1.6vmin,13px);letter-spacing:.14em;color:var(--fg-soft)}
 .chips{display:flex;gap:10px;flex-wrap:wrap;margin-top:3vmin}
 #stage.center .chips{justify-content:center}
 .chip{border:1.5px solid var(--fg);border-radius:14px;padding:10px 18px;text-align:left;
-  background:var(--cream);color:var(--ink);box-shadow:5px 5px 0 rgba(20,33,61,.85)}
+  background:var(--cream);color:var(--ink);box-shadow:5px 5px 0 var(--shadow-ink)}
 .chip small{display:block;font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.24em;color:rgba(20,33,61,.6)}
 .chip strong{font-size:clamp(18px,3.2vmin,28px);font-weight:900;font-variant-numeric:tabular-nums}
 .chip.accent{background:var(--yellow);border-color:var(--yellow);color:var(--ink)}
@@ -304,6 +308,10 @@ body[data-tone="dark"] h2.head .hl{color:var(--ink)}
    音: WebAudio 生成ビート（BPM126、外部音源なし）。シーン尺を小節に
    量子化し遷移を小節頭に同期。♪ボタンで切替、?sound=0 で無音開始。
    ポスター: ⬇ボタンで今のシーンを縦型9:16（1080×1920）PNG保存。
+   画面とポスターでグレイン/ハーフトーン/影色（ink .85）を統一。
+   カウンター数字は拍（BPM126）ごとに刻んで跳ねる。
+   フィナーレは全地区の実績（月別ビル・ドーナツ・時計・52週・比較柱・
+   リリース駅）を1つの街に再構成し、拍に合わせて育つ。
    ===================================================================== */
 var C = { cream:0xf4efe6, ink:0x14213d, yellow:0xffd23f, teal:0x06d6a0, coral:0xef476f,
           tealDeep:0x0a8f6e, tealPale:0xd9f2e7, coralPale:0xfbd9e2, inkSoft:0x2a3a5f, sand:0xe9dfc9 };
@@ -620,6 +628,17 @@ function easeOut(t){return 1-Math.pow(1-t,3);}
 function easeInOut(t){return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;}
 function easeBack(t){var c=1.9;return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2);}
 function seg(t,start,dur){return clamp01((t-start)/dur);}
+/* カウンター専用: 連続イージングではなく拍（BPM126）ごとに刻んで進む。
+   各拍の頭で跳ね上がり、拍の残りは静止するので数字がリズムを持つ。
+   最終値は必ず 1（=正確な値）に到達する。reduced-motion では連続。 */
+function beatStep(t,start,dur){
+  var p=seg(t,start,dur);
+  if(reduced||typeof BEAT_SEC==='undefined')return easeOut(p);
+  var beats=Math.max(1,Math.round(dur/BEAT_SEC));
+  var x=p*beats, whole=Math.floor(x), frac=x-whole;
+  var pop=easeOut(clamp01(frac/.22)); /* 拍頭の最初の22%で跳ねる */
+  return Math.min(1,(whole+pop)/beats);
+}
 var seed=1234567;
 function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647;}
 
@@ -910,7 +929,7 @@ BUILDERS['big-number']=function(g,data){
   var countEl=null;
   return {update:function(t){
     var p=easeInOut(seg(t,.5,3.4));
-    var shown=Math.floor(p*TOTAL);
+    var shown=Math.floor(beatStep(t,.5,3.4)*TOTAL); /* 数字は拍刻み、ドットは連続 */
     for(var i=0;i<TOTAL;i++){
       var o=order[i];
       var lp=clamp01((p*1.25-o.delay*1.0)/.18);
@@ -996,7 +1015,7 @@ BUILDERS['heatmap']=function(g,data){
     peakRing.scale.setScalar(Math.max(.001,pp)*(1+Math.sin(now*.005)*.14));
     peakRing.material=mat(C.coral);
     if(!statEl)statEl=document.getElementById('activeDays');
-    if(statEl)statEl.textContent=fmt(activeDays*Math.min(1,seg(t,.6,2.8)));
+    if(statEl)statEl.textContent=fmt(activeDays*beatStep(t,.6,2.8));
   }};
 };
 
@@ -1273,7 +1292,7 @@ BUILDERS['proportion']=function(g,data){
     boat.position.y=.35+Math.sin(now*.0018)*.18;
     boat.rotation.z=Math.sin(now*.0015)*.06;
     if(!pctEl)pctEl=document.getElementById('pctCount');
-    if(pctEl)pctEl.textContent=Math.round(p*ratio*100);
+    if(pctEl)pctEl.textContent=Math.round(beatStep(t,.6,3.2)*ratio*100);
   },donutDisc:donutDisc};
 };
 
@@ -1335,7 +1354,7 @@ BUILDERS['biggest-day']=function(g,data){
       b.pts.material.opacity=lt<.12?lt/.12:Math.max(0,1-(lt-1.05)/.85);
     });
     if(!numEl)numEl=document.getElementById('dayCount');
-    if(numEl)numEl.textContent=Math.round((data.value||0)*easeOut(seg(t,.7,1.6)));
+    if(numEl)numEl.textContent=Math.round((data.value||0)*beatStep(t,.7,1.6));
   }};
 };
 
@@ -1410,31 +1429,143 @@ BUILDERS['comparison']=function(g,data){
       d.position.set(x,y,-1.9);
     });
     if(!pctEl)pctEl=document.getElementById('yoyCount');
-    if(pctEl)pctEl.textContent=(yoyPct>=0?'+':'')+Math.round(yoyPct*easeOut(seg(t,2.9,1.2)))+'%';
+    if(pctEl)pctEl.textContent=(yoyPct>=0?'+':'')+Math.round(yoyPct*beatStep(t,2.9,1.2))+'%';
   }};
 };
 
-/* 10 FINALE — 全地区を一望する夜明けのパノラマ */
-BUILDERS['finale']=function(g,data){
+/* 10 FINALE — 実データで育つ街。全地区の実績を1つのパノラマに再構成する。
+   月別ビル（高さ＝月別値・実比例）が拍に合わせて1棟ずつ育ち、
+   ドーナツ（マージ率）・時計（時間帯）・棚田ストリップ（週別）・
+   比較柱（前年/今年）・リリース駅が同じ街に集まって「全部つながる」。 */
+BUILDERS['finale']=function(g,data,allScenes){
   ground(g,0x0d1730);
   stars(g,200,56,5,C.cream);
-  disc(g,3.2,C.yellow,-12.5,11.8,-14);
-  ring(g,3.95,.08,C.coral,-12.5,11.8,-14);
+  disc(g,3.2,C.yellow,-13.5,12.2,-14);
+  ring(g,3.95,.08,C.coral,-13.5,12.2,-14);
   shapeMesh(g,[[-28,0],[-16,5.6,-6,4.2],[6,3.2,18,5],[28,0]],C.tealDeep,0,0,-13);
-  /* ミニ地区たち: 街・時計・ドーナツ・丘・列車 */
-  var cols=[C.ink,C.coral,C.tealDeep,C.inkSoft,C.teal,C.ink,C.yellow,C.inkSoft];
-  var hs=[3.8,5.6,4.4,6.6,5,7.2,4.2,5.8];
-  for(var i=0;i<8;i++)building(g,-16+i*2.55,-6.5,2,hs[i],cols[i],cols[i]===C.yellow?C.ink:C.cream);
-  ring(g,1.7,.42,C.teal,7.6,4.6,-5.5);
-  disc(g,1.28,C.cream,7.6,4.6,-5.55);
-  ring(g,1.55,.16,C.cream,12.6,5.4,-5.5);
-  var hand=box(g,.12,1.35,.08,C.coral,12.6,5.95,-5.35,{outline:false});
+  cloud(g,-11,12.8,-10,.95,C.inkSoft); cloud(g,12,13.2,-10,.85,C.inkSoft);
+  function find(type){var f=(allScenes||[]).filter(function(x){return x.type===type;})[0];
+    return f?f.data:null;}
+  var growers=[]; /* {obj, start, dur} 拍に合わせて育つもの */
+  function grow(obj,start){obj.scale.y=.001;growers.push({obj:obj,start:start});}
+
+  /* --- 月別ビル群: 高さ = 月別値 × 共通スケール（0起点・実比例） --- */
+  var tl=find('timeline'), months=(tl&&tl.series)||[];
+  var maxM=Math.max.apply(null,months.map(function(m){return m.value||0;}).concat([1]));
+  var cols=[C.ink,C.coral,C.tealDeep,C.inkSoft,C.teal,C.ink,C.yellow,C.inkSoft,
+            C.coral,C.teal,C.ink,C.tealDeep];
+  var labels=[];
+  if(months.length){
+    months.forEach(function(m,i){
+      var h=(m.value||0)/maxM*7.4; /* 最大月=7.4、他は実比例 */
+      var x=months.length>1?-16.5+i*(33/(months.length-1)):0;
+      if(h>.05){
+        var b=building(g,x,-6.8,1.9,h,cols[i%cols.length],
+          cols[i%cols.length]===C.yellow?C.ink:C.cream);
+        grow(b,.3+i*STEP_SEC*2); /* 8分音符ごとに1棟 */
+      }
+      if(i%3===0)labels.push({html:'<span class="pl">'+esc(m.label||'')+'</span>'+fmt(m.value||0),
+        pos:new THREE.Vector3(x,.4,-4.6)});
+    });
+    labels.push({html:'<span class="pl">ビルの高さ</span>月別コミット数（実比例）',cls:'tag',
+      pos:new THREE.Vector3(0,9.6,-6.8)});
+  }else{ /* timeline が無い spec でも景色は成立させる */
+    var hs=[3.8,5.6,4.4,6.6,5,7.2,4.2,5.8];
+    for(var i0=0;i0<8;i0++){var b0=building(g,-16+i0*2.55,-6.5,2,hs[i0],cols[i0],C.cream);
+      grow(b0,.3+i0*STEP_SEC*2);}
+  }
+
+  /* --- 比較柱: 前年と今年（高さ実比例）を街の両端に --- */
+  var cmp=find('comparison');
+  if(cmp&&cmp.value){
+    var cmax=Math.max(cmp.value,cmp.previousValue||0,1);
+    [[-19.5,cmp.previousValue||0,C.inkSoft,cmp.previousLabel||'前年'],
+     [19.5,cmp.value,C.coral,cmp.currentLabel||'今年']].forEach(function(c,ci){
+      var h=c[1]/cmax*8.6, grp=new THREE.Group();grp.position.set(c[0],0,-5.6);g.add(grp);
+      box(grp,1.5,h,1.5,c[2],0,h/2,0,{cap:true,capColor:C.cream});
+      grow(grp,2.2+ci*BEAT_SEC);
+      labels.push({html:'<span class="pl">'+esc(c[3])+'</span>'+fmt(c[1]),
+        pos:new THREE.Vector3(c[0],h+.9,-5.6)});
+    });
+  }
+
+  /* --- ドーナツ（マージ率）: 満ちた弧 = ratio そのまま --- */
+  var prop=find('proportion');
+  var donut=new THREE.Group();donut.position.set(-12.8,3.4,-3.2);g.add(donut);
+  ring(donut,1.55,.4,C.cream,0,0,-.12);
+  if(prop){
+    var ratio=prop.ratio!=null?prop.ratio:(prop.total?(prop.value||0)/prop.total:0);
+    ratio=Math.max(0,Math.min(1,ratio));
+    var arc=new THREE.Mesh(new THREE.TorusGeometry(1.55,.42,12,64,ratio*Math.PI*2),
+      mat(C.teal,{emissive:C.teal,emissiveI:.25}));
+    arc.rotation.z=Math.PI/2-ratio*Math.PI*2; donut.add(arc);
+    labels.push({html:'<span class="pl">マージ率</span>'+Math.round(ratio*100)+'%',
+      pos:new THREE.Vector3(-12.8,5.9,-3.2)});
+  }
+  donut.scale.setScalar(.001);
+
+  /* --- 時計（時間帯）: 24本の放射バー、長さ＝時間帯値・実比例、ピークはコーラル --- */
+  var clockD=find('activity-clock'), hours=(clockD&&clockD.series)||[];
+  var clockG=new THREE.Group();clockG.position.set(12.8,3.6,-3.2);g.add(clockG);
+  ring(clockG,1.5,.14,C.cream,0,0,-.1);
+  disc(clockG,1.32,C.ink,0,0,-.14);
+  var ticks=[];
+  if(hours.length){
+    var maxH=Math.max.apply(null,hours.map(function(x){return x.value||0;}).concat([1]));
+    var peakH=hours.indexOf(hours.reduce(function(a,b){return (b.value||0)>(a.value||0)?b:a;}));
+    hours.forEach(function(x,i){
+      var a=i/hours.length*Math.PI*2, len=.25+(x.value||0)/maxH*1.05;
+      var tick=box(clockG,.13,len,.1,i===peakH?C.coral:C.yellow,
+        Math.sin(a)*(0.55+len/2),Math.cos(a)*(0.55+len/2),0,{outline:false,shadow:false});
+      tick.rotation.z=-a; tick.scale.y=.001; ticks.push(tick);
+    });
+    var ph=hours[peakH];
+    labels.push({html:'<span class="pl">いちばん熱い時間</span>'+esc(ph.label||peakH+'時'),
+      pos:new THREE.Vector3(12.8,6.1,-3.2)});
+  }
+  var hand=box(clockG,.1,1.15,.08,C.coral,0,.45,.06,{outline:false,shadow:false});
   hand.rotation.z=-.7;
-  [-13,-9.5,10,14.5].forEach(function(x,i){tree(g,x,1.6,1.05,i%2?C.teal:C.coral);});
-  box(g,48,.14,3,0x0d1730,0,.07,3.2,{outline:false});
-  for(var d=-11;d<=11;d++)box(g,1,.05,.2,C.cream,d*2.1,.16,3.2,{outline:false,shadow:false});
-  bunting(g,-15,15,7.6,-2.2);
-  cloud(g,-11,12.4,-10,.95,C.inkSoft); cloud(g,11.5,12.8,-10,.85,C.inkSoft);
+
+  /* --- 棚田ストリップ（週別）: daily を52週に集計し濃淡で道路脇に敷く --- */
+  var heat=find('heatmap'), weekly=[];
+  if(heat&&heat.daily&&heat.daily.length>=364){
+    for(var w=0;w<52;w++){var sum=0;
+      for(var d=0;d<7;d++)sum+=heat.daily[w*7+d]||0; weekly.push(sum);}
+  }
+  var tiles=[];
+  if(weekly.length){
+    var maxW=Math.max.apply(null,weekly.concat([1]));
+    var lvCols=[0x22345c,0x9fe8cf,0x3fd9ae,0x06b889,0x067a5c];
+    weekly.forEach(function(v,i){
+      var lv=v<=0?0:(v<=maxW*.25?1:(v<=maxW*.5?2:(v<=maxW*.75?3:4)));
+      var tile=box(g,.52,.14,.52,lvCols[lv],-13.3+i*.52,.1,1.9,{outline:false,shadow:false});
+      tile.scale.setScalar(.001); tiles.push(tile);
+    });
+    labels.push({html:'<span class="pl">52週の足あと</span>週別コミット数',
+      pos:new THREE.Vector3(0,1.1,1.9)});
+  }
+
+  /* --- リリース駅: ranking の件数だけ駅舎を並べ、高さ＝変更数・実比例 --- */
+  var rank=find('ranking'), items=(rank&&rank.items)||[];
+  if(items.length){
+    var maxR=Math.max.apply(null,items.map(function(x){return x.value||0;}).concat([1]));
+    items.forEach(function(it,i){
+      var x=items.length>1?-9+i*(18/(items.length-1)):0, h=.7+(it.value||0)/maxR*1.7;
+      var st=new THREE.Group();st.position.set(x,0,.2);g.add(st);
+      box(st,2.2,h,1.3,C.cream,0,h/2,0);
+      var roof=box(st,2.6,.22,1.7,[C.coral,C.teal,C.yellow,C.coral][i%4],0,h+.14,0);
+      roof.rotation.z=.06;
+      box(st,.9,.62,.06,C.ink,0,h*.45,.68,{outline:false,emissive:C.yellow,emissiveI:.35});
+      grow(st,3.4+i*BEAT_SEC);
+    });
+    labels.push({html:'<span class="pl">リリース</span>'+items.length+'つの駅',
+      pos:new THREE.Vector3(0,3.6,.2)});
+  }
+
+  [-17,-6,6,17].forEach(function(x,i){tree(g,x,-1.4,1.0,i%2?C.teal:C.coral);});
+  box(g,48,.14,3,0x0d1730,0,.07,3.6,{outline:false});
+  for(var dd=-11;dd<=11;dd++)box(g,1,.05,.2,C.cream,dd*2.1,.16,3.6,{outline:false,shadow:false});
+  bunting(g,-15,15,8.6,-2.2);
   /* 紙吹雪 */
   var N=240;
   var confetti=new THREE.InstancedMesh(new THREE.PlaneGeometry(.3,.18),
@@ -1447,7 +1578,21 @@ BUILDERS['finale']=function(g,data){
   }
   g.add(confetti);
   var dummy=new THREE.Object3D();
-  return {update:function(t,now){
+  return {labels:labels,update:function(t,now){
+    /* 街が育つ: 各要素が拍のタイミングでせり上がる（最終形は実比例のまま） */
+    growers.forEach(function(gr){
+      var p=beatStep(t,gr.start,BEAT_SEC*2);
+      gr.obj.scale.y=Math.max(.001,easeBack(clamp01(p)));
+    });
+    donut.scale.setScalar(Math.max(.001,easeBack(seg(t,2.6,.7))));
+    donut.rotation.z=Math.sin(now*.0006)*.08;
+    ticks.forEach(function(tick,i){
+      tick.scale.y=Math.max(.001,easeBack(seg(t,2.9+i*STEP_SEC*.5,.5)));
+    });
+    hand.rotation.z=-.7+Math.sin(now*.001)*.25;
+    tiles.forEach(function(tile,i){
+      tile.scale.setScalar(Math.max(.001,easeBack(seg(t,1.8+i*.03,.45))));
+    });
     var fall=seg(t,.4,.8);
     pieces.forEach(function(p,i){
       var y=14-(((now*.001*p.sp)+p.ph)%14);
@@ -1488,7 +1633,7 @@ function headHtml(d,extraId){
     var hl=esc(d.highlight);
     var idAttr=extraId?' id="'+extraId+'"':'';
     var initial=extraId?'+0%':hl;
-    html=html.replace(hl,'<span class="hl"'+idAttr+'>'+initial+'</span>');
+    html=html.replace(hl,'<span class="hl'+(extraId?' beat-num':'')+'"'+idAttr+'>'+initial+'</span>');
   }
   return html;
 }
@@ -1514,7 +1659,7 @@ function sceneHtml(d,spec){
     }
     case 'big-number':
       return kickerHtml(d.kicker||d.headline)+
-        '<div class="big-num fade-up d1"><span id="bigCount">0</span><span class="unit">'+esc(d.unit||'')+'</span></div>'+
+        '<div class="big-num fade-up d1"><span class="beat-num" id="bigCount">0</span><span class="unit">'+esc(d.unit||'')+'</span></div>'+
         '<p class="note fade-up d2">'+esc(d.note||('1ドット ＝ 1 ／ 全'+fmt(d.value||0)+'ドット'))+'</p>'+
         chipsHtml(d.chips,'d3');
     case 'heatmap': {
@@ -1544,12 +1689,12 @@ function sceneHtml(d,spec){
         {label:'マージ済み',value:fmt(d.value||0)+'件',accent:true},
         {label:'開かれたPR',value:fmt(d.total||0)+'件'}];
       return kickerHtml(d.kicker)+
-        '<div class="big-num fade-up d1"><span id="pctCount">0</span><span class="unit">'+esc(d.unit||'%')+'</span></div>'+
+        '<div class="big-num fade-up d1"><span class="beat-num" id="pctCount">0</span><span class="unit">'+esc(d.unit||'%')+'</span></div>'+
         '<p class="sub fade-up d2">'+linesHtml(d.subline||d.headline)+'</p>'+chipsHtml(chips3,'d3');
     }
     case 'biggest-day':
       return kickerHtml(d.kicker)+
-        '<div class="big-num yellow fade-up d1"><span id="dayCount">0</span><span class="unit">'+esc(d.unit||'')+'</span></div>'+
+        '<div class="big-num yellow fade-up d1"><span class="beat-num" id="dayCount">0</span><span class="unit">'+esc(d.unit||'')+'</span></div>'+
         '<p class="sub fade-up d2">'+linesHtml(d.subline)+'</p>';
     case 'comparison': {
       var diff=(d.value||0)-(d.previousValue||0);
@@ -1617,7 +1762,7 @@ function initThree(){
     var g=new THREE.Group();
     g.position.x=i*70;
     scene.add(g);
-    var built=BUILDERS[s.type](g,s.data)||{};
+    var built=BUILDERS[s.type](g,s.data,SCENES)||{}; /* finale が全地区の実績を再構成できるよう全シーンを渡す */
     districts.push({group:g,update:built.update||function(){},labels:built.labels||[],
                     donutDisc:built.donutDisc||null});
   });
@@ -1829,11 +1974,23 @@ function exportPoster(){
   grad2.addColorStop(0,'rgba(0,0,0,0)');
   grad2.addColorStop(1,dark?'rgba(20,33,61,.8)':'rgba(244,239,230,.88)');
   ctx.fillStyle=grad2;ctx.fillRect(0,H*0.78,W,H*0.22);
-  /* ハーフトーンの隅 */
-  ctx.fillStyle=dark?'rgba(244,239,230,.35)':'rgba(20,33,61,.3)';
-  for(var y=36;y<360;y+=34)for(var x=36;x<360;x+=34){
-    var r=5*(1-Math.hypot(x,y)/520);if(r<0.6)continue;
-    ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();
+  /* 質感の統一: 画面と同じハーフトーン（左上＋右下）と紙グレインを
+     同じ濃さ（--halftone-alpha .16 / --grain-alpha .07）で重ねる */
+  ctx.fillStyle=dark?'rgba(244,239,230,.30)':'rgba(20,33,61,.26)';
+  [[0,0],[W,H]].forEach(function(corner){
+    for(var y=36;y<420;y+=34)for(var x=36;x<420;x+=34){
+      var r=5.5*(1-Math.hypot(x,y)/600);if(r<0.6)continue;
+      ctx.beginPath();
+      ctx.arc(corner[0]?W-x:x,corner[1]?H-y:y,r,0,7);ctx.fill();
+    }
+  });
+  /* 紙グレイン（決定的シードで毎回同じ質感） */
+  var gseed=987654321;
+  ctx.fillStyle=dark?'rgba(244,239,230,.07)':'rgba(20,33,61,.07)';
+  for(var gi=0;gi<9000;gi++){
+    gseed=(gseed*16807)%2147483647;var gx=gseed/2147483647*W;
+    gseed=(gseed*16807)%2147483647;var gy=gseed/2147483647*H;
+    ctx.fillRect(gx,gy,2.2,2.2);
   }
   var M=84; /* 余白 */
   ctx.fillStyle='#ef476f';ctx.fillRect(M,120,64,8);
@@ -1870,7 +2027,7 @@ function exportPoster(){
     var bw=Math.max(vw,lw)+56;
     if(cx+bw>W-M){cx=M;cy+=150;}
     ctx.fillStyle='#f4efe6';ctx.strokeStyle='#14213d';ctx.lineWidth=3;
-    ctx.beginPath();ctx.roundRect(cx+8,cy+8,bw,118,18);ctx.fillStyle='rgba(20,33,61,.85)';ctx.fill();
+    ctx.beginPath();ctx.roundRect(cx+8,cy+8,bw,118,18);ctx.fillStyle='rgba(20,33,61,.85)';ctx.fill(); /* 画面の --shadow-ink と同色 */
     ctx.beginPath();ctx.roundRect(cx,cy,bw,118,18);ctx.fillStyle='#f4efe6';ctx.fill();ctx.stroke();
     ctx.fillStyle='rgba(20,33,61,.6)';ctx.font='600 24px "IBM Plex Mono",monospace';
     ctx.fillText(String(c.label),cx+28,cy+44);
