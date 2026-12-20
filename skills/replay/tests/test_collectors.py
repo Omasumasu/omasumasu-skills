@@ -100,10 +100,24 @@ class TaskCsvTest(unittest.TestCase):
 
 
 class ValidateSpecTest(unittest.TestCase):
-    def test_example_spec_flags_missing_daily(self):
+    def test_example_spec_passes(self):
+        # example 自体が自前の validator を通ること（daily 込みで整合済み）
         r = run(os.path.join(ROOT, "tools/validate_spec.py"),
                 os.path.join(ROOT, "examples/scene-spec.example.json"))
-        # example はサンプルなので daily 無しを ERROR として検出できること
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_missing_daily_is_flagged(self):
+        # daily を落とした spec は ERROR として検出できること
+        with open(os.path.join(ROOT, "examples/scene-spec.example.json"),
+                  encoding="utf-8") as f:
+            spec = json.load(f)
+        for scene in spec["scenes"]:
+            scene.pop("daily", None)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "spec.json")
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(spec, f)
+            r = run(os.path.join(ROOT, "tools/validate_spec.py"), path)
         self.assertEqual(r.returncode, 1)
         self.assertIn("daily", r.stdout)
 
