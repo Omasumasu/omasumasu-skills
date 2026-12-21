@@ -48,6 +48,11 @@ Git / タスク管理  →  AIが集計・構成して    →   Three.js（紙�
      --mapping examples/task-mapping.example.json --year 2026 --out tasks.json
    python3 collectors/merge_metrics.py metrics.json tasks.json --out all.json
    ```
+   複数 repo は `--repo` を並べる。bot は `--exclude-authors`、
+   リリース以外の tag は `--tag-pattern` で外せる。年の途中までの集計は
+   `--from 2026-01-01 --to 2026-12-21`（前期間は1年前の同じ日付）。
+   CSV を書き出せないツールは、検索の件数を `collectors/task_counts.py`
+   に渡す（例 `examples/task-counts.example.json`）。
    取れない数字（Git だけでは数えられない PR 数など）は 0 ではなく
    `availability` に理由つきで残る。AI はそこにある数字だけを使う。
 2. AIエージェントに `skill/SKILL.md` を読ませ、metrics.json から
@@ -61,7 +66,9 @@ Git / タスク管理  →  AIが集計・構成して    →   Three.js（紙�
    cd skills/replay && python3 -m http.server 8000
    # http://localhost:8000/player/?spec=../examples/scene-spec.example.json
    ```
-   `?spec=` を付けなければ `examples/scene-spec.example.json` を読み、
+   配るときは `player/` を丸ごとコピーして同じフォルダに `spec.json` を
+   置く（`?spec=` なしでそれを再生する。iframe 表示でも動く）。
+   `?spec=` も `spec.json` も無ければ `examples/scene-spec.example.json` を読み、
    読めない配置では内蔵サンプル spec（example と同一内容）で再生される。
    プレイヤーは Three.js を同梱（`player/assets/three.min.js`、MIT）して
    いるのでオフラインでも再生できる（Webフォントが読めない環境では

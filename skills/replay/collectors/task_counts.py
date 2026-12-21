@@ -14,7 +14,7 @@ v1 の tasks にする。Jira なら JQL の件数、Linear / GitHub Issues な�
   byMonth             [{"label": "2026-01", "completed": 10}, ...]
   byType              [{"label": "エピック", "completed": 80}, ...]
   queries             {"completed": "<JQL 等>", ...} 数えた条件（再現用）
-  definition          何をもって完了とみなしたか（例: status = 対応完了）
+  definition          何をもって完了とみなしたか（例: status = Done）
 
 取らなかった項目は null / 空のまま出す（0 と偽らない）。担当者別の数は
 受け付けない（個人パフォーマンスを既定で持ち込まない）。
