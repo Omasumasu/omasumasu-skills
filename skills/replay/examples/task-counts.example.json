@@ -1,0 +1,14 @@
+{
+  "_comment": "task_counts.py の入力例（数字は架空）。ツールの検索で数えた件数を書く。取らなかった項目は省く（0 と書かない）。",
+  "definition": "status = Done かつ resolved が期間内",
+  "completed": 1200,
+  "created": 1350,
+  "closedNotCompleted": 60,
+  "previousPeriodCompleted": 900,
+  "previousPeriod": {"from": "2025-01-01", "to": "2025-12-31"},
+  "byType": [{"label": "Epic", "completed": 150}],
+  "queries": {
+    "completed": "project = ABC AND status = Done AND resolved >= 2026-01-01 AND resolved <= 2026-12-31",
+    "created": "project = ABC AND created >= 2026-01-01 AND created <= 2026-12-31"
+  }
+}
