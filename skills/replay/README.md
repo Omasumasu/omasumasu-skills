@@ -66,8 +66,11 @@ Git / タスク管理  →  AIが集計・構成して    →   Three.js（紙�
    cd skills/replay && python3 -m http.server 8000
    # http://localhost:8000/player/?spec=../examples/scene-spec.example.json
    ```
-   配るときは `player/` を丸ごとコピーして同じフォルダに `spec.json` を
-   置く（`?spec=` なしでそれを再生する。iframe 表示でも動く）。
+   配るときは `python3 tools/bundle_html.py spec.json -o replay.html` で
+   1枚の HTML にする（Three.js と spec を埋め込むので、ファイルを
+   ダブルクリックで開ける）。Web に置くなら `player/` を丸ごとコピーして
+   同じフォルダに `spec.json` を置く（`?spec=` なしでそれを再生する。
+   iframe 表示でも動く）。
    `?spec=` も `spec.json` も無ければ `examples/scene-spec.example.json` を読み、
    読めない配置では内蔵サンプル spec（example と同一内容）で再生される。
    プレイヤーは Three.js を同梱（`player/assets/three.min.js`、MIT）して

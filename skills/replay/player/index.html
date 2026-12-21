@@ -2536,7 +2536,12 @@ function startSampleWithError(message){
 }
 (function boot(){
   var specUrl=new URLSearchParams(location.search).get('spec');
-  if(specUrl){
+  /* tools/bundle_html.py が埋め込んだ spec（1枚のHTMLで配るとき。file:// では fetch できない） */
+  var embedded=document.getElementById('replay-spec');
+  if(!specUrl&&embedded){
+    try{start(JSON.parse(embedded.textContent),false);}
+    catch(e){startSampleWithError('埋め込んだ scene-spec を読めませんでした: '+e.message);}
+  }else if(specUrl){
     fetch(specUrl).then(function(res){
       if(!res.ok)throw new Error('HTTP '+res.status);
       return res.json();

@@ -272,5 +272,26 @@ class ValidateSpecTest(unittest.TestCase):
         self.assertIn("数字 1,500", r.stdout)
 
 
+class BundleHtmlTest(unittest.TestCase):
+    def test_embeds_spec_and_three_in_one_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            spec = {"title": "a</script>b", "scenes": []}
+            spec_path = os.path.join(tmp, "spec.json")
+            with open(spec_path, "w", encoding="utf-8") as f:
+                json.dump(spec, f)
+            out = os.path.join(tmp, "replay.html")
+            subprocess.run(
+                [sys.executable, os.path.join(ROOT, "tools", "bundle_html.py"),
+                 spec_path, "-o", out, "--title", "T"],
+                check=True, capture_output=True)
+            with open(out, encoding="utf-8") as f:
+                html = f.read()
+            self.assertNotIn('src="assets/three.min.js"', html)
+            self.assertIn('id="replay-spec"', html)
+            self.assertIn("<title>T</title>", html)
+            embedded = html.split('id="replay-spec">', 1)[1].split("</script>", 1)[0]
+            self.assertEqual(json.loads(embedded), spec)
+
+
 if __name__ == "__main__":
     unittest.main()

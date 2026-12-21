@@ -52,7 +52,11 @@ Apple Music Replay のような映像コンテンツに仕立てるスキル。
 5. **再生して見る**: Player で全シーンを再生し、スクリーンショットで
    ラベルの単位・文字被り・サンプル表示（SAMPLE DATA）が無いかを見る。
    動画化が求められたらフレーム書き出し → ffmpeg で MP4 化する。
-6. **配る**: `player/` を丸ごと（index.html と assets/）コピーし、同じ
+6. **配る**: いちばん手軽なのは
+   `python3 tools/bundle_html.py spec.json -o replay.html --title 題` で
+   1枚の HTML にすること。Three.js と spec を埋め込むので、受け取った人は
+   ダブルクリックで開ける（サーバーもアカウントも要らない）。
+   Web に置くなら `player/` を丸ごと（index.html と assets/）コピーし、同じ
    フォルダに `spec.json` を置く。`?spec=` を付けなくてもそれを再生する
    ので、静的ホスティングや Artifact のような iframe 表示でも動く。
    iframe ではダウンロードが止められることがあるため、⬇ポスターは
