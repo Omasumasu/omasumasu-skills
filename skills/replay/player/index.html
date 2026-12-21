@@ -326,8 +326,9 @@ body[data-tone="dark"] h2.head .hl{color:var(--ink)}
    パレット: クリーム #f4efe6 / インクネイビー #14213d / イエロー #ffd23f
              ティール #06d6a0 / コーラル #ef476f の5色のみ。
    使い方: ?spec=<scene-spec.json のURL> で任意の spec を再生。
-   指定がなければ examples/scene-spec.example.json（読めなければ下の
-   内蔵サンプル。内容は example と同一）を再生する。
+   指定がなければ同じフォルダの spec.json（配布用に実データを同梱する
+   置き場所）、次に examples/scene-spec.example.json、どちらも読めなければ
+   下の内蔵サンプル（内容は example と同一）を再生する。
    地区（シーン）が横に並び、カメラが旅して景色ごと移り変わる。
    境界ごとに遷移を変える（dive/drop/flip/skim/train/donut/burst/
    spiral/pullback、巻き戻しは curtain）。遷移は到達先シーン型で決まる。
@@ -351,7 +352,7 @@ var C = { cream:0xf4efe6, ink:0x14213d, yellow:0xffd23f, teal:0x06d6a0, coral:0x
           tealDeep:0x0a8f6e, tealPale:0xd9f2e7, coralPale:0xfbd9e2, inkSoft:0x2a3a5f, sand:0xe9dfc9 };
 var SAMPLE_SPEC = {
   "title": "Team Replay 2026",
-  "subtitle": "今年の私たちを、数字と物語で",
+  "subtitle": "2026年1月〜12月の記録",
   "period": {
     "from": "2026-01-01",
     "to": "2026-12-31"
@@ -369,15 +370,15 @@ var SAMPLE_SPEC = {
       "type": "opening",
       "kicker": "2026 Annual Replay",
       "headline": "Team\nReplay 2026",
-      "subline": "今年の私たちを、数字と物語で。10の景色を旅しながら振り返ります。",
+      "subline": "1月から12月までの、コミット・PR・リリースの記録です。",
       "durationSec": 5.5
     },
     {
       "type": "big-number",
-      "headline": "コードが前に進んだ回数",
+      "headline": "今年のコミット数",
       "value": 1234,
       "unit": "COMMITS",
-      "note": "1ドット ＝ 1コミット ／ 全1,234ドット",
+      "note": "1ドット ＝ 1コミット",
       "chips": [
         {
           "label": "1日平均",
@@ -397,9 +398,9 @@ var SAMPLE_SPEC = {
     },
     {
       "type": "heatmap",
-      "kicker": "365日の足あと",
-      "headline": "休んだ日も、走った日も、全部ここにある。",
-      "highlight": "全部ここにある。",
+      "kicker": "日ごとのコミット数",
+      "headline": "3月14日がいちばん濃い",
+      "highlight": "3月14日",
       "peak": {
         "label": "3/14",
         "value": 28
@@ -408,10 +409,10 @@ var SAMPLE_SPEC = {
     },
     {
       "type": "activity-clock",
-      "kicker": "何時に動いていたか",
-      "headline": "チームの\nいちばん熱いのは\n15時だった。",
+      "kicker": "時間帯ごとのコミット数",
+      "headline": "いちばん多いのは\n15時",
       "highlight": "15時",
-      "subline": "バーの長さは時間帯ごとのコミット数。午前にもう一つの山、夜は静かに。",
+      "subline": "バーの長さは時間帯ごとのコミット数。10時にもう一つの山があり、夜は少なめです。",
       "series": [
         {
           "label": "0時",
@@ -525,7 +526,7 @@ var SAMPLE_SPEC = {
     {
       "type": "timeline",
       "kicker": "月ごとのコミット数",
-      "headline": "3月に跳ねて、夏に沈んで、\n秋にまた伸びた一年。",
+      "headline": "いちばん多いのは\n3月の140回",
       "note": "ビルの高さ ＝ コミット数（0起点・実比例）",
       "series": [
         {
@@ -582,8 +583,8 @@ var SAMPLE_SPEC = {
     {
       "type": "ranking",
       "kicker": "今年のリリース",
-      "headline": "4つの駅を、確かに通過した。",
-      "highlight": "確かに通過した。",
+      "headline": "今年は4回リリース",
+      "highlight": "4回",
       "note": "積み木の高さ ＝ 変更数",
       "items": [
         {
@@ -612,7 +613,7 @@ var SAMPLE_SPEC = {
     {
       "type": "proportion",
       "kicker": "PRのマージ率",
-      "headline": "開かれたPRのほとんどが、形になった。",
+      "headline": "524件のPRのうち\n456件をマージ",
       "value": 456,
       "total": 524,
       "ratio": 0.8702290076335878,
@@ -621,17 +622,17 @@ var SAMPLE_SPEC = {
     },
     {
       "type": "biggest-day",
-      "kicker": "いちばん走った日",
+      "kicker": "コミットがいちばん多かった日",
       "value": 28,
       "unit": "COMMITS / DAY",
-      "subline": "2026年3月14日 — 平均の8.2倍。あの日、何があったんだろう。",
+      "subline": "2026年3月14日。1日平均の8.2倍です。",
       "durationSec": 6.5
     },
     {
       "type": "comparison",
       "kicker": "前年との比較",
-      "headline": "去年の自分たちを、+18% 超えた。",
-      "highlight": "+18%",
+      "headline": "前年より18%多い",
+      "highlight": "18%",
       "value": 1234,
       "previousValue": 1046,
       "previousLabel": "2025",
@@ -642,8 +643,8 @@ var SAMPLE_SPEC = {
     {
       "type": "finale",
       "kicker": "Team Replay 2026",
-      "headline": "2027年も、\n前に進もう。",
-      "subline": "1,234コミット、456のマージ、4つのリリース。\n今年もおつかれさまでした。",
+      "headline": "1,234コミット、\n456のマージ",
+      "subline": "2026年1月〜12月、チームの記録です。",
       "durationSec": 7
     }
   ]
@@ -970,7 +971,7 @@ BUILDERS['big-number']=function(g,data){
       inst.setMatrixAt(i,dummy.matrix);
     }
     inst.instanceMatrix.needsUpdate=true;
-    if(!countEl)countEl=document.getElementById('bigCount');
+    if(!countEl||!countEl.isConnected)countEl=document.getElementById('bigCount');
     if(countEl)countEl.textContent=fmt(shown);
   }};
 };
@@ -994,9 +995,10 @@ BUILDERS['heatmap']=function(g,data){
   var inst=new THREE.InstancedMesh(tileGeo,new THREE.MeshStandardMaterial({roughness:.75,metalness:.02}),WEEKS*DAYS);
   inst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   var tiles=[],activeDays=0;
-  /* data.daily（日別値、364件以上）があれば実データで濃淡を付ける。
+  /* data.daily（日別値）があれば実データで濃淡を付ける。期間が1年に
+     満たない（年の途中で集計した等）ときは、足りない日を空のマスにする。
      無ければサンプル用の決定的な疑似パターン（シード固定）で描く */
-  var daily=(data.daily&&data.daily.length>=WEEKS*DAYS)?data.daily:null;
+  var daily=(data.daily&&data.daily.length)?data.daily:null;
   var maxDaily=daily?Math.max.apply(null,daily):0;
   for(var w=0;w<WEEKS;w++)for(var d=0;d<DAYS;d++){
     var lv;
@@ -1043,7 +1045,8 @@ BUILDERS['heatmap']=function(g,data){
     var pp=seg(t,3.1,.6);
     peakRing.scale.setScalar(Math.max(.001,pp)*(1+Math.sin(now*.005)*.14));
     peakRing.material=mat(C.coral);
-    if(!statEl)statEl=document.getElementById('activeDays');
+    /* 文字のプレートは描き直されるので、外れた要素を持ち続けない */
+    if(!statEl||!statEl.isConnected)statEl=document.getElementById('activeDays');
     if(statEl)statEl.textContent=fmt(activeDays*smoothCount(t,.5,2.0));
   }};
 };
@@ -1202,7 +1205,7 @@ BUILDERS['ranking']=function(g,data){
     var flagPole=cyl(base,.045,.045,1.7,C.ink,.75,.66+blocks*.64+.7,0,{seg:8});
     shapeMesh(base,[[0,0],[1.05,-.3],[0,-.62],[0,0]],C.coral,.78,.66+blocks*.64+1.45,0,{flat:true});
     towers.push({stack:stack,idx:idx});
-    labels.push({html:'<span class="pl">'+esc(r.note||'')+' · '+fmt(r.value||0)+' changes</span>'+esc(r.label),cls:'tag',
+    labels.push({html:'<span class="pl">'+esc(r.note||'')+' · '+fmt(r.value||0)+' '+esc(data.unit||'changes')+'</span>'+esc(r.label),cls:'tag',
       pos:new THREE.Vector3(p.x,.9+blocks*.64+1.7,p.z-2.3)});
   });
   /* 列車 */
@@ -1323,7 +1326,7 @@ BUILDERS['proportion']=function(g,data){
     waves.forEach(function(w,i){if(w.userData.bx==null)w.userData.bx=w.position.x;w.position.x=w.userData.bx+Math.sin(now*.0016+i*1.4)*.35;});
     boat.position.y=.35+Math.sin(now*.0018)*.18;
     boat.rotation.z=Math.sin(now*.0015)*.06;
-    if(!pctEl)pctEl=document.getElementById('pctCount');
+    if(!pctEl||!pctEl.isConnected)pctEl=document.getElementById('pctCount');
     if(pctEl)pctEl.textContent=Math.round(smoothCount(t,.5,2.2)*ratio*100);
   },donutDisc:donutDisc};
 };
@@ -1385,7 +1388,7 @@ BUILDERS['biggest-day']=function(g,data){
       b.pts.geometry.attributes.position.needsUpdate=true;
       b.pts.material.opacity=lt<.12?lt/.12:Math.max(0,1-(lt-1.05)/.85);
     });
-    if(!numEl)numEl=document.getElementById('dayCount');
+    if(!numEl||!numEl.isConnected)numEl=document.getElementById('dayCount');
     if(numEl)numEl.textContent=Math.round((data.value||0)*smoothCount(t,.6,1.5));
   }};
 };
@@ -1460,7 +1463,7 @@ BUILDERS['comparison']=function(g,data){
       var y=previousValue*scale+1.1+Math.sin(lt*Math.PI)*2.6;
       d.position.set(x,y,-1.9);
     });
-    if(!pctEl)pctEl=document.getElementById('yoyCount');
+    if(!pctEl||!pctEl.isConnected)pctEl=document.getElementById('yoyCount');
     if(pctEl)pctEl.textContent=(yoyPct>=0?'+':'')+Math.round(yoyPct*smoothCount(t,2.6,1.1))+'%';
   }};
 };
@@ -1529,7 +1532,7 @@ BUILDERS['finale']=function(g,data,allScenes){
     var arc=new THREE.Mesh(new THREE.TorusGeometry(1.55,.42,12,64,ratio*Math.PI*2),
       mat(C.teal,{emissive:C.teal,emissiveI:.25}));
     arc.rotation.z=Math.PI/2-ratio*Math.PI*2; donut.add(arc);
-    labels.push({html:'<span class="pl">マージ率</span>'+Math.round(ratio*100)+'%',
+    labels.push({html:'<span class="pl">'+esc(prop.label||'マージ率')+'</span>'+Math.round(ratio*100)+'%',
       pos:new THREE.Vector3(-12.8,5.9,-3.2)});
   }
   donut.scale.setScalar(.001);
@@ -1558,7 +1561,7 @@ BUILDERS['finale']=function(g,data,allScenes){
 
   /* --- 棚田ストリップ（週別）: daily を52週に集計し濃淡で道路脇に敷く --- */
   var heat=find('heatmap'), weekly=[];
-  if(heat&&heat.daily&&heat.daily.length>=364){
+  if(heat&&heat.daily&&heat.daily.length){
     for(var w=0;w<52;w++){var sum=0;
       for(var d=0;d<7;d++)sum+=heat.daily[w*7+d]||0; weekly.push(sum);}
   }
@@ -2077,8 +2080,27 @@ function exportPoster(){
   ctx.strokeStyle=fg;ctx.lineWidth=4;ctx.strokeRect(26,26,W-52,H-52);
   cv.toBlob(function(blob){
     if(!blob)return;
+    var url=URL.createObjectURL(blob);
+    /* iframe（埋め込み表示）ではダウンロードが黙って無視される環境が
+       あるので、画像を重ねて表示し、右クリック／長押しで保存してもらう */
+    var framed=false;try{framed=window.self!==window.top;}catch(e){framed=true;}
+    if(framed){
+      var ov=document.createElement('div');
+      ov.setAttribute('role','dialog');ov.setAttribute('aria-label','ポスター');
+      ov.style.cssText='position:fixed;inset:0;z-index:99;background:rgba(20,33,61,.86);'
+        +'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px';
+      var im=document.createElement('img');im.src=url;im.alt='ポスター';
+      im.style.cssText='max-height:80vh;max-width:90vw;box-shadow:0 8px 30px rgba(0,0,0,.4)';
+      var tx=document.createElement('p');
+      tx.textContent='右クリック（スマホは長押し）で画像を保存できます。どこかを押すと閉じます。';
+      tx.style.cssText='color:#f4efe6;font:600 14px sans-serif;margin:0;text-align:center';
+      ov.appendChild(im);ov.appendChild(tx);
+      ov.addEventListener('click',function(ev){if(ev.target!==im){ov.remove();URL.revokeObjectURL(url);}});
+      document.body.appendChild(ov);
+      return;
+    }
     var a=document.createElement('a');
-    a.href=URL.createObjectURL(blob);
+    a.href=url;
     a.download='replay-poster-'+(current+1<10?'0':'')+(current+1)+'-'+s.type+'.png';
     document.body.appendChild(a);a.click();a.remove();
     setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
@@ -2471,13 +2493,17 @@ function startSampleWithError(message){
     }).then(function(spec){start(spec,false);})
       .catch(function(e){startSampleWithError('scene-spec を読み込めませんでした（'+specUrl+'）: '+e.message);});
   }else if(location.protocol==='http:'||location.protocol==='https:'){
-    /* リポジトリ構成で配信されていれば example spec が正本。
-       読めない配置（player 単体コピー等）では内蔵サンプルに落とす */
-    fetch('../examples/scene-spec.example.json').then(function(res){
-      if(!res.ok)throw new Error('HTTP '+res.status);
-      return res.json();
-    }).then(function(spec){start(spec,true);})
-      .catch(function(){start(SAMPLE_SPEC,true);});
+    /* 1. player と同じフォルダの spec.json（配布用に同梱した実データ）
+       2. リポジトリ構成で配信されていれば example spec
+       3. どちらも読めなければ内蔵サンプル */
+    var getJson=function(url){return fetch(url).then(function(res){
+      if(!res.ok)throw new Error('HTTP '+res.status);return res.json();});};
+    getJson('spec.json').then(function(spec){start(spec,false);})
+      .catch(function(){
+        getJson('../examples/scene-spec.example.json')
+          .then(function(spec){start(spec,true);})
+          .catch(function(){start(SAMPLE_SPEC,true);});
+      });
   }else{
     start(SAMPLE_SPEC,true);
   }

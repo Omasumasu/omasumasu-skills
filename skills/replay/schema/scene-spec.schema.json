@@ -104,7 +104,8 @@
             ]
           },
           "unit": {
-            "type": "string"
+            "type": "string",
+            "description": "数字の単位。ranking ではラベルの単位（既定 changes。例: tags, PRs）"
           },
           "value": {
             "type": "number"
@@ -184,7 +185,7 @@
               "type": "number",
               "minimum": 0
             },
-            "description": "heatmap用 日別値（52週×7日=364件以上、週優先で月曜始まり等の並びは生成側で統一）。省略時はサンプル用の決定的な疑似パターンで描かれるため、実データでは必ず入れる"
+            "description": "heatmap用 日別値（期間の初日から1日1件、期間の日数と同じ件数）。1年に満たない期間では足りない週が空のマスになる。省略時はサンプル用の疑似パターンで描かれるため、実データでは必ず入れる"
           },
           "peak": {
             "type": "object",
@@ -197,6 +198,10 @@
                 "type": "number"
               }
             }
+          },
+          "label": {
+            "type": "string",
+            "description": "proportion用 フィナーレのドーナツに付く短い名前（既定 マージ率。例: 完了率）"
           }
         },
         "required": [
