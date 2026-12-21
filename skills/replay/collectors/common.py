@@ -54,7 +54,10 @@ def finalize_commits(c):
 def add_commits(dst, src):
     dst["total"] += src["total"]
     dst["mergeCommits"] += src["mergeCommits"]
-    dst["contributorCount"] += src["contributorCount"]
+    # 作者数は repo をまたいで重複を除く必要があるため、合算せず
+    # 呼び出し側（作者の集合を持つ側）で確定させる
+    dst["contributorCount"] = max(dst["contributorCount"],
+                                  src["contributorCount"])
     if src.get("previousPeriodTotal") is not None:
         dst["previousPeriodTotal"] = (dst["previousPeriodTotal"] or 0) \
             + src["previousPeriodTotal"]

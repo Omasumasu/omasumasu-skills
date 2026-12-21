@@ -61,7 +61,7 @@ body[data-tone="dark"] .grain{mix-blend-mode:screen}
 #wipe[data-kind="train"].go::before{opacity:.85;inset:-10% -30%;
   background:repeating-linear-gradient(0deg,transparent 0 46px,var(--wipe-c,#06d6a0) 46px 54px,transparent 54px 118px);
   animation:wipeTrain var(--wipe-dur,1.1s) cubic-bezier(.55,0,.3,1) both}
-@keyframes wipeTrain{0%{transform:translateX(55%)}100%{transform:translateX(-55%)}}
+@keyframes wipeTrain{0%{transform:translateX(55%)}85%{opacity:.85}100%{transform:translateX(-55%);opacity:0}}
 /* donut: リングが拡大して画面を突き抜ける */
 #wipe[data-kind="donut"].go::before{opacity:1;
   background:radial-gradient(circle at 62% 46%,transparent 0 30%,var(--wipe-c,#ffd23f) 31% 44%,transparent 45%);
@@ -179,19 +179,28 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;align-item
 #stage.center{align-items:center;justify-content:center;text-align:center}
 /* 文字は3D景色に直接乗せず、紙のプレートに載せる（背景との被りで
    読めなくなるのを防ぐ。チップと同じ紙＋影の世界観） */
+/* 文字は「刷った紙片を景色に貼る」見せ方にする。見出し・説明は不透明な
+   紙（四角・インクの縁・ずらした影・わずかな傾き）、小見出しと注記は
+   テープ、大きな数字は紙に載せず、インクの縁取りとコーラルの版ずれ影で
+   どの景色の上でも読めるようにする。半透明の角丸の箱は UI 部品に見えるので使わない */
 #stage .kicker,#stage h1.mega,#stage h2.head,#stage .big-num,#stage .sub,#stage .note{
-  width:fit-content;max-width:100%;
-  background:rgba(244,239,230,.9);border:1.5px solid rgba(20,33,61,.55);
-  border-radius:14px;padding:.32em .55em;box-shadow:5px 5px 0 rgba(20,33,61,.45)}
-body[data-tone="dark"] #stage .kicker,body[data-tone="dark"] #stage h1.mega,
-body[data-tone="dark"] #stage h2.head,body[data-tone="dark"] #stage .big-num,
-body[data-tone="dark"] #stage .sub,body[data-tone="dark"] #stage .note{
-  background:rgba(20,33,61,.82);border-color:rgba(244,239,230,.5);
-  box-shadow:5px 5px 0 rgba(0,0,0,.4)}
-#stage .sub.plate{background:var(--cream);border-color:var(--ink);box-shadow:6px 6px 0 var(--shadow-ink)}
-body[data-tone="dark"] #stage .sub.plate{background:var(--cream);color:var(--ink)}
-#stage h1.mega{padding:.14em .3em}
-#stage .big-num{padding:.05em .26em}
+  width:fit-content;max-width:100%}
+#stage h1.mega,#stage h2.head,#stage .sub{
+  background:var(--cream);color:var(--ink);border:2px solid var(--ink);border-radius:2px;
+  padding:.3em .55em;box-shadow:7px 7px 0 var(--shadow-ink)}
+#stage h1.mega{padding:.14em .3em;transform:rotate(-1.2deg)}
+#stage h2.head{transform:rotate(-.7deg)}
+#stage .sub{transform:rotate(.5deg);color:var(--ink)}
+#stage .kicker{background:var(--ink);color:var(--yellow);padding:.5em .9em;border-radius:1px;
+  transform:rotate(-1.6deg);box-shadow:3px 3px 0 rgba(20,33,61,.3)}
+body[data-tone="dark"] #stage .kicker{background:var(--yellow);color:var(--ink)}
+#stage .note{background:var(--ink);color:var(--cream);padding:.55em .9em;border-radius:1px}
+body[data-tone="dark"] #stage .note{background:var(--cream);color:var(--ink)}
+#stage .big-num{padding:0;color:var(--cream);-webkit-text-stroke:.035em var(--ink);paint-order:stroke fill;
+  text-shadow:.055em .055em 0 var(--coral),.055em .055em 0 var(--coral)}
+#stage .big-num.yellow{color:var(--yellow)}
+#stage .big-num .unit{-webkit-text-stroke:0;text-shadow:none;background:var(--ink);color:var(--cream);
+  padding:.35em .6em;vertical-align:1.6em;font-style:normal}
 #stage.center .kicker,#stage.center h1.mega,#stage.center h2.head,
 #stage.center .big-num,#stage.center .sub,#stage.center .note{margin-left:auto;margin-right:auto}
 #stage.left{justify-content:center}
@@ -200,16 +209,21 @@ body[data-tone="dark"] #stage .sub.plate{background:var(--cream);color:var(--ink
 .kicker{font-family:"IBM Plex Mono",monospace;font-size:clamp(10px,1.5vmin,13px);letter-spacing:.34em;
   text-transform:uppercase;display:flex;align-items:center;gap:12px}
 #stage.center .kicker{justify-content:center}
-.kicker::before{content:"";width:34px;height:3px;background:var(--coral);display:inline-block}
-#stage.center .kicker::after{content:"";width:34px;height:3px;background:var(--coral)}
+
 h1.mega{font-size:clamp(48px,11.5vmin,140px);max-width:100%;font-weight:900;font-style:italic;line-height:.92;letter-spacing:-.02em;text-transform:uppercase}
 h1.mega .row{display:block;overflow:hidden}
 h1.mega .row span{display:inline-block;animation:riseIn .9s cubic-bezier(.22,1,.36,1) both}
 h1.mega .row:nth-child(2) span{animation-delay:.14s}
 h1.mega .yr{background:var(--yellow);color:var(--ink);padding:0 .18em;font-style:normal}
 @keyframes riseIn{from{transform:translateY(110%) rotate(3deg)}to{transform:none}}
+/* 日本語を文節で折り返す（「12月21／日」のような途中の改行を防ぐ） */
+h2.head,.sub,.chip strong{word-break:auto-phrase}
 h2.head{font-size:clamp(26px,4.8vmin,54px);font-weight:900;line-height:1.22;letter-spacing:.01em;text-wrap:balance;max-width:min(880px,100%)}
-h2.head .hl{background:linear-gradient(transparent 62%,var(--yellow) 62%);color:inherit;padding:0 .08em}
+h2.head .hl{background:linear-gradient(transparent 58%,var(--yellow) 58%);color:inherit;padding:0 .08em}
+h2.head .ln{display:block;overflow:hidden;padding-bottom:.04em}
+h2.head .ln>span{display:inline-block;animation:riseIn .85s cubic-bezier(.22,1,.36,1) both;animation-delay:.25s}
+h2.head .ln:nth-child(2)>span{animation-delay:.36s}
+h2.head .ln:nth-child(3)>span{animation-delay:.47s}
 body[data-tone="dark"] h2.head .hl{color:var(--ink)}
 .sub{font-size:clamp(14px,2.1vmin,20px);font-weight:700;line-height:1.7;color:var(--fg-soft);text-wrap:balance;max-width:min(640px,100%)}
 .big-num{font-size:clamp(72px,19vmin,230px);font-weight:900;font-style:italic;line-height:.95;
@@ -220,11 +234,12 @@ body[data-tone="dark"] h2.head .hl{color:var(--ink)}
 .note{font-family:"IBM Plex Mono",monospace;font-size:clamp(10px,1.6vmin,13px);letter-spacing:.14em;color:var(--fg-soft)}
 .chips{display:flex;gap:10px;flex-wrap:wrap;margin-top:.6vmin;max-width:100%}
 #stage.center .chips{justify-content:center}
-.chip{border:1.5px solid var(--fg);border-radius:14px;padding:10px 18px;text-align:left;
+.chip{border:2px solid var(--ink);border-radius:2px;padding:10px 18px;text-align:left;
   background:var(--cream);color:var(--ink);box-shadow:5px 5px 0 var(--shadow-ink)}
+.chip:nth-child(2){transform:rotate(.8deg)}
 .chip small{display:block;font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.24em;color:rgba(20,33,61,.6)}
 .chip strong{font-size:clamp(17px,2.8vmin,25px);white-space:nowrap;font-weight:900;font-variant-numeric:tabular-nums}
-.chip.accent{background:var(--yellow);border-color:var(--yellow);color:var(--ink)}
+.chip.accent{background:var(--yellow);color:var(--ink)}
 .chip.accent small{color:rgba(20,33,61,.62)}
 .fade-up{animation:fadeUp .8s cubic-bezier(.22,1,.36,1) both}
 .d1{animation-delay:.15s}.d2{animation-delay:.3s}.d3{animation-delay:.45s}.d4{animation-delay:.6s}
@@ -250,8 +265,8 @@ body[data-tone="dark"] h2.head .hl{color:var(--ink)}
 #labels{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden}
 .plabel{position:absolute;left:0;top:0;white-space:nowrap;text-align:center;will-change:transform;
   font-variant-numeric:tabular-nums;color:var(--ink);
-  background:rgba(244,239,230,.92);border:1px solid rgba(20,33,61,.35);border-radius:999px;
-  padding:3px 10px;box-shadow:2px 2px 0 rgba(20,33,61,.35)}
+  background:var(--cream);border:1.5px solid var(--ink);border-radius:2px;
+  padding:3px 9px;box-shadow:3px 3px 0 rgba(20,33,61,.55)}
 .plabel .pv{display:block;font-weight:900;font-size:15px;line-height:1.1}
 .plabel .pl{display:block;font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.14em;color:rgba(20,33,61,.62)}
 .plabel.peak .pv{color:var(--coral);font-size:21px}
@@ -259,6 +274,8 @@ body[data-tone="dark"] h2.head .hl{color:var(--ink)}
 .plabel.tag .pl{color:rgba(244,239,230,.65)}
 .plabel.tag.yellow{background:var(--yellow);color:var(--ink)}
 .plabel.tag.yellow .pl{color:rgba(20,33,61,.6)}
+.plabel.month{background:transparent;border:0;box-shadow:none;color:var(--cream);
+  font-family:"IBM Plex Mono",monospace;font-size:11px;font-weight:600;letter-spacing:.08em;padding:0}
 .plabel.avg{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.12em;font-weight:600;
   background:var(--cream);color:var(--ink);border:1.5px dashed var(--ink);border-radius:999px;padding:3px 12px}
 
@@ -268,7 +285,9 @@ body[data-tone="dark"] h2.head .hl{color:var(--ink)}
   #stage{padding:84px 20px 132px;gap:14px}
   h1.mega{font-size:clamp(42px,13vw,64px)}
   h2.head{font-size:clamp(24px,7vw,34px)}
-  .big-num{font-size:clamp(64px,22vw,110px)}
+  .big-num{font-size:clamp(64px,22vw,110px);white-space:normal}
+  #stage .big-num .unit{display:table;margin:.5em 0 0 .1em;vertical-align:0;font-size:.2em}
+  #stage.center .big-num .unit{margin-left:auto;margin-right:auto}
   .sub{font-size:14px;line-height:1.65}
   .chips{gap:8px}
   .chip{flex:1 1 42%;min-width:0}
@@ -286,7 +305,7 @@ body[data-tone="dark"] h2.head .hl{color:var(--ink)}
   .ctl{min-width:42px;height:42px;padding:0 11px;font-size:12px}
   .chip{padding:8px 13px}
 }
-@media (prefers-reduced-motion:reduce){.fade-up,h1.mega .row span{animation:none}#wipe.go::before,#wipe.go::after{animation:none;opacity:0}}
+@media (prefers-reduced-motion:reduce){.fade-up,h1.mega .row span,h2.head .ln>span{animation:none}#wipe.go::before,#wipe.go::after{animation:none;opacity:0}}
 </style>
 <script src="assets/three.min.js"></script>
 </head>
@@ -326,8 +345,9 @@ body[data-tone="dark"] h2.head .hl{color:var(--ink)}
    パレット: クリーム #f4efe6 / インクネイビー #14213d / イエロー #ffd23f
              ティール #06d6a0 / コーラル #ef476f の5色のみ。
    使い方: ?spec=<scene-spec.json のURL> で任意の spec を再生。
-   指定がなければ examples/scene-spec.example.json（読めなければ下の
-   内蔵サンプル。内容は example と同一）を再生する。
+   指定がなければ同じフォルダの spec.json（配布用に実データを同梱する
+   置き場所）、次に examples/scene-spec.example.json、どちらも読めなければ
+   下の内蔵サンプル（内容は example と同一）を再生する。
    地区（シーン）が横に並び、カメラが旅して景色ごと移り変わる。
    境界ごとに遷移を変える（dive/drop/flip/skim/train/donut/burst/
    spiral/pullback、巻き戻しは curtain）。遷移は到達先シーン型で決まる。
@@ -351,7 +371,7 @@ var C = { cream:0xf4efe6, ink:0x14213d, yellow:0xffd23f, teal:0x06d6a0, coral:0x
           tealDeep:0x0a8f6e, tealPale:0xd9f2e7, coralPale:0xfbd9e2, inkSoft:0x2a3a5f, sand:0xe9dfc9 };
 var SAMPLE_SPEC = {
   "title": "Team Replay 2026",
-  "subtitle": "今年の私たちを、数字と物語で",
+  "subtitle": "2026年1月〜12月の記録",
   "period": {
     "from": "2026-01-01",
     "to": "2026-12-31"
@@ -369,15 +389,15 @@ var SAMPLE_SPEC = {
       "type": "opening",
       "kicker": "2026 Annual Replay",
       "headline": "Team\nReplay 2026",
-      "subline": "今年の私たちを、数字と物語で。10の景色を旅しながら振り返ります。",
+      "subline": "1月から12月までの、コミット・PR・リリースの記録です。",
       "durationSec": 5.5
     },
     {
       "type": "big-number",
-      "headline": "コードが前に進んだ回数",
+      "headline": "今年のコミット数",
       "value": 1234,
       "unit": "COMMITS",
-      "note": "1ドット ＝ 1コミット ／ 全1,234ドット",
+      "note": "1ドット ＝ 1コミット",
       "chips": [
         {
           "label": "1日平均",
@@ -397,9 +417,9 @@ var SAMPLE_SPEC = {
     },
     {
       "type": "heatmap",
-      "kicker": "365日の足あと",
-      "headline": "休んだ日も、走った日も、全部ここにある。",
-      "highlight": "全部ここにある。",
+      "kicker": "日ごとのコミット数",
+      "headline": "3月14日がいちばん濃い",
+      "highlight": "3月14日",
       "peak": {
         "label": "3/14",
         "value": 28
@@ -408,10 +428,10 @@ var SAMPLE_SPEC = {
     },
     {
       "type": "activity-clock",
-      "kicker": "何時に動いていたか",
-      "headline": "チームの\nいちばん熱いのは\n15時だった。",
+      "kicker": "時間帯ごとのコミット数",
+      "headline": "いちばん多いのは\n15時",
       "highlight": "15時",
-      "subline": "バーの長さは時間帯ごとのコミット数。午前にもう一つの山、夜は静かに。",
+      "subline": "バーの長さは時間帯ごとのコミット数。10時にもう一つの山があり、夜は少なめです。",
       "series": [
         {
           "label": "0時",
@@ -525,7 +545,7 @@ var SAMPLE_SPEC = {
     {
       "type": "timeline",
       "kicker": "月ごとのコミット数",
-      "headline": "3月に跳ねて、夏に沈んで、\n秋にまた伸びた一年。",
+      "headline": "いちばん多いのは\n3月の140回",
       "note": "ビルの高さ ＝ コミット数（0起点・実比例）",
       "series": [
         {
@@ -582,8 +602,8 @@ var SAMPLE_SPEC = {
     {
       "type": "ranking",
       "kicker": "今年のリリース",
-      "headline": "4つの駅を、確かに通過した。",
-      "highlight": "確かに通過した。",
+      "headline": "今年は4回リリース",
+      "highlight": "4回",
       "note": "積み木の高さ ＝ 変更数",
       "items": [
         {
@@ -612,7 +632,7 @@ var SAMPLE_SPEC = {
     {
       "type": "proportion",
       "kicker": "PRのマージ率",
-      "headline": "開かれたPRのほとんどが、形になった。",
+      "headline": "524件のPRのうち\n456件をマージ",
       "value": 456,
       "total": 524,
       "ratio": 0.8702290076335878,
@@ -621,17 +641,17 @@ var SAMPLE_SPEC = {
     },
     {
       "type": "biggest-day",
-      "kicker": "いちばん走った日",
+      "kicker": "コミットがいちばん多かった日",
       "value": 28,
       "unit": "COMMITS / DAY",
-      "subline": "2026年3月14日 — 平均の8.2倍。あの日、何があったんだろう。",
+      "subline": "2026年3月14日。1日平均の8.2倍です。",
       "durationSec": 6.5
     },
     {
       "type": "comparison",
       "kicker": "前年との比較",
-      "headline": "去年の自分たちを、+18% 超えた。",
-      "highlight": "+18%",
+      "headline": "前年より18%多い",
+      "highlight": "18%",
       "value": 1234,
       "previousValue": 1046,
       "previousLabel": "2025",
@@ -642,8 +662,8 @@ var SAMPLE_SPEC = {
     {
       "type": "finale",
       "kicker": "Team Replay 2026",
-      "headline": "2027年も、\n前に進もう。",
-      "subline": "1,234コミット、456のマージ、4つのリリース。\n今年もおつかれさまでした。",
+      "headline": "1,234コミット、\n456のマージ",
+      "subline": "2026年1月〜12月、チームの記録です。",
       "durationSec": 7
     }
   ]
@@ -940,16 +960,24 @@ BUILDERS['big-number']=function(g,data){
   ring(g,.8,.16,C.teal,13,4.6,-3,{ry:.5});
   ring(g,.5,.12,C.coral,-13.4,5.4,-3,{ry:-.4});
   var TOTAL=Math.max(0,Math.round(data.value||0));
-  var COLS=41,ROWS=Math.max(1,Math.ceil(TOTAL/COLS));
-  var yStep=ROWS<=31?.37:11.1/ROWS;
-  var geo=new THREE.CircleGeometry(.165,18);
+  /* 壁（幅21×高さ11.1）に、点が重ならない格子で並べる。件数が多いときに
+     列を固定すると点が縦に重なって縞模様（ノイズ）に見えるため、
+     面積から列数と間隔を決める */
+  var W=21,H=11.1;
+  var step=Math.min(.52,Math.sqrt(W*H/Math.max(1,TOTAL)));
+  var COLS=Math.max(1,Math.floor(W/step)+1),ROWS=Math.max(1,Math.ceil(TOTAL/COLS));
+  var yStep=step;
+  var x0=-W/2+(W-(COLS-1)*step)/2;
+  var geo=new THREE.CircleGeometry(Math.min(.165,step*.36),12);
   var inst=new THREE.InstancedMesh(geo,new THREE.MeshBasicMaterial({}),TOTAL);
-  var palette=[new THREE.Color(C.yellow),new THREE.Color(C.teal),new THREE.Color(C.coral),new THREE.Color(C.cream)];
+  /* 大半は夜空になじむ暗い灯り、ところどころに明るい灯り（砂嵐に見せない） */
+  var palette=[new THREE.Color(0x3a4a70),new THREE.Color(C.cream),new THREE.Color(C.yellow),new THREE.Color(C.coral)];
   var dummy=new THREE.Object3D(), order=[];
   for(var i=0;i<TOTAL;i++){
     var col=i%COLS,row=Math.floor(i/COLS);
-    order.push({x:-10.4+col*.52,y:11.6-row*yStep,
-      c:palette[rnd()<.52?0:(rnd()<.55?1:(rnd()<.6?2:3))],
+    var r=rnd();
+    order.push({x:x0+col*step,y:11.6-row*yStep,
+      c:palette[r<.74?0:(r<.88?1:(r<.97?2:3))],
       delay:(col/COLS)*.55+(row/ROWS)*.45});
     inst.setColorAt(i,order[i].c);
   }
@@ -970,7 +998,7 @@ BUILDERS['big-number']=function(g,data){
       inst.setMatrixAt(i,dummy.matrix);
     }
     inst.instanceMatrix.needsUpdate=true;
-    if(!countEl)countEl=document.getElementById('bigCount');
+    if(!countEl||!countEl.isConnected)countEl=document.getElementById('bigCount');
     if(countEl)countEl.textContent=fmt(shown);
   }};
 };
@@ -994,9 +1022,10 @@ BUILDERS['heatmap']=function(g,data){
   var inst=new THREE.InstancedMesh(tileGeo,new THREE.MeshStandardMaterial({roughness:.75,metalness:.02}),WEEKS*DAYS);
   inst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   var tiles=[],activeDays=0;
-  /* data.daily（日別値、364件以上）があれば実データで濃淡を付ける。
+  /* data.daily（日別値）があれば実データで濃淡を付ける。期間が1年に
+     満たない（年の途中で集計した等）ときは、足りない日を空のマスにする。
      無ければサンプル用の決定的な疑似パターン（シード固定）で描く */
-  var daily=(data.daily&&data.daily.length>=WEEKS*DAYS)?data.daily:null;
+  var daily=(data.daily&&data.daily.length)?data.daily:null;
   var maxDaily=daily?Math.max.apply(null,daily):0;
   for(var w=0;w<WEEKS;w++)for(var d=0;d<DAYS;d++){
     var lv;
@@ -1043,7 +1072,8 @@ BUILDERS['heatmap']=function(g,data){
     var pp=seg(t,3.1,.6);
     peakRing.scale.setScalar(Math.max(.001,pp)*(1+Math.sin(now*.005)*.14));
     peakRing.material=mat(C.coral);
-    if(!statEl)statEl=document.getElementById('activeDays');
+    /* 文字のプレートは描き直されるので、外れた要素を持ち続けない */
+    if(!statEl||!statEl.isConnected)statEl=document.getElementById('activeDays');
     if(statEl)statEl.textContent=fmt(activeDays*smoothCount(t,.5,2.0));
   }};
 };
@@ -1136,8 +1166,10 @@ BUILDERS['timeline']=function(g,data){
     var b=building(g,x,-3.5,1.72,h,col,m.value===maxV?C.cream:(col===C.yellow?C.ink:C.cream));
     b.userData={delay:i*.11};
     bars.push(b);
-    labels.push({html:'<span class="pv">'+m.value+'</span><span class="pl">'+m.label+'</span>',
+    var key=i===0||i===MONTHS.length-1||m.value===maxV;
+    if(key)labels.push({html:'<span class="pv">'+fmt(m.value)+'</span><span class="pl">'+esc(m.label)+'</span>',
       cls:m.value===maxV?'peak':'',pos:new THREE.Vector3(x,h+1.35,-3.2)});
+    labels.push({html:esc(m.label),cls:'month',pos:new THREE.Vector3(x,-.2,-1)});
   });
   /* 平均ライン（点線） */
   var avgY=avg/maxV*7.4, avgGroup=new THREE.Group(); g.add(avgGroup);
@@ -1202,7 +1234,7 @@ BUILDERS['ranking']=function(g,data){
     var flagPole=cyl(base,.045,.045,1.7,C.ink,.75,.66+blocks*.64+.7,0,{seg:8});
     shapeMesh(base,[[0,0],[1.05,-.3],[0,-.62],[0,0]],C.coral,.78,.66+blocks*.64+1.45,0,{flat:true});
     towers.push({stack:stack,idx:idx});
-    labels.push({html:'<span class="pl">'+esc(r.note||'')+' · '+fmt(r.value||0)+' changes</span>'+esc(r.label),cls:'tag',
+    labels.push({html:'<span class="pl">'+esc(r.note||'')+' · '+fmt(r.value||0)+' '+esc(data.unit||'changes')+'</span>'+esc(r.label),cls:'tag',
       pos:new THREE.Vector3(p.x,.9+blocks*.64+1.7,p.z-2.3)});
   });
   /* 列車 */
@@ -1300,11 +1332,11 @@ BUILDERS['proportion']=function(g,data){
   ring(g,R-.62,.09,C.ink,cx,cy,-4.95);   /* 内周リム */
   for(var s=0;s<100;s++){
     var a=s/100*Math.PI*2;
-    var segm=box(g,.5,.95,.72,s<filledSegs?C.ink:C.cream,
+    var segm=box(g,.5,.95,.72,s<filledSegs?C.coral:C.cream,
       cx+Math.sin(a)*R,cy+Math.cos(a)*R,-4.9,{outline:s<filledSegs,cap:false});
     segm.rotation.z=-a;
     if(s<filledSegs&&s%3===0){ /* 満ちた部分のスプリンクル */
-      var spr=box(segm,.3,.09,.06,[C.yellow,C.teal,C.coral][s%3],0,.18,.4,{outline:false,shadow:false});
+      var spr=box(segm,.3,.09,.06,[C.yellow,C.cream,C.ink][s%3],0,.18,.4,{outline:false,shadow:false});
       spr.rotation.z=(s%5)*.7;
     }
     segs.push(segm);
@@ -1323,7 +1355,7 @@ BUILDERS['proportion']=function(g,data){
     waves.forEach(function(w,i){if(w.userData.bx==null)w.userData.bx=w.position.x;w.position.x=w.userData.bx+Math.sin(now*.0016+i*1.4)*.35;});
     boat.position.y=.35+Math.sin(now*.0018)*.18;
     boat.rotation.z=Math.sin(now*.0015)*.06;
-    if(!pctEl)pctEl=document.getElementById('pctCount');
+    if(!pctEl||!pctEl.isConnected)pctEl=document.getElementById('pctCount');
     if(pctEl)pctEl.textContent=Math.round(smoothCount(t,.5,2.2)*ratio*100);
   },donutDisc:donutDisc};
 };
@@ -1385,7 +1417,7 @@ BUILDERS['biggest-day']=function(g,data){
       b.pts.geometry.attributes.position.needsUpdate=true;
       b.pts.material.opacity=lt<.12?lt/.12:Math.max(0,1-(lt-1.05)/.85);
     });
-    if(!numEl)numEl=document.getElementById('dayCount');
+    if(!numEl||!numEl.isConnected)numEl=document.getElementById('dayCount');
     if(numEl)numEl.textContent=Math.round((data.value||0)*smoothCount(t,.6,1.5));
   }};
 };
@@ -1460,8 +1492,9 @@ BUILDERS['comparison']=function(g,data){
       var y=previousValue*scale+1.1+Math.sin(lt*Math.PI)*2.6;
       d.position.set(x,y,-1.9);
     });
-    if(!pctEl)pctEl=document.getElementById('yoyCount');
-    if(pctEl)pctEl.textContent=(yoyPct>=0?'+':'')+Math.round(yoyPct*smoothCount(t,2.6,1.1))+'%';
+    if(!pctEl||!pctEl.isConnected)pctEl=document.getElementById('yoyCount');
+    /* 強調に書いた文言（「3.1倍」「+18%」など）の数字だけを数え上げる */
+    if(pctEl)pctEl.textContent=countText(data.highlight||'',smoothCount(t,2.6,1.1));
   }};
 };
 
@@ -1529,7 +1562,7 @@ BUILDERS['finale']=function(g,data,allScenes){
     var arc=new THREE.Mesh(new THREE.TorusGeometry(1.55,.42,12,64,ratio*Math.PI*2),
       mat(C.teal,{emissive:C.teal,emissiveI:.25}));
     arc.rotation.z=Math.PI/2-ratio*Math.PI*2; donut.add(arc);
-    labels.push({html:'<span class="pl">マージ率</span>'+Math.round(ratio*100)+'%',
+    labels.push({html:'<span class="pl">'+esc(prop.label||'マージ率')+'</span>'+Math.round(ratio*100)+'%',
       pos:new THREE.Vector3(-12.8,5.9,-3.2)});
   }
   donut.scale.setScalar(.001);
@@ -1558,7 +1591,7 @@ BUILDERS['finale']=function(g,data,allScenes){
 
   /* --- 棚田ストリップ（週別）: daily を52週に集計し濃淡で道路脇に敷く --- */
   var heat=find('heatmap'), weekly=[];
-  if(heat&&heat.daily&&heat.daily.length>=364){
+  if(heat&&heat.daily&&heat.daily.length){
     for(var w=0;w<52;w++){var sum=0;
       for(var d=0;d<7;d++)sum+=heat.daily[w*7+d]||0; weekly.push(sum);}
   }
@@ -1656,15 +1689,28 @@ var SCENES=[];
 function linesHtml(text){
   return esc(text||'').replace(/\n/g,'<br>');
 }
+/* 文字列の中の最初の数字を、桁区切り・小数桁・前後の文字を保ったまま
+   p（0〜1）の割合で表示する。最終値は元の文字列と一致する */
+function countText(text,p){
+  var m=String(text).match(/[0-9][0-9,]*(\.[0-9]+)?/);
+  if(!m)return String(text);
+  var raw=m[0],dec=m[1]?m[1].length-1:0,v=parseFloat(raw.replace(/,/g,''))*p;
+  var out=dec?v.toFixed(dec):String(Math.round(v));
+  if(raw.indexOf(',')>=0)out=out.replace(/\B(?=(\d{3})+(?!\d))/g,',');
+  return String(text).replace(raw,out);
+}
 function headHtml(d,extraId){
-  var html=linesHtml(d.headline||'');
-  if(d.highlight){
-    var hl=esc(d.highlight);
-    var idAttr=extraId?' id="'+extraId+'"':'';
-    var initial=extraId?'+0%':hl;
-    html=html.replace(hl,'<span class="hl"'+idAttr+'>'+initial+'</span>');
-  }
-  return html;
+  var hl=d.highlight?esc(d.highlight):null;
+  return String(d.headline||'').split('\n').map(function(line){
+    var html=esc(line);
+    if(hl&&html.indexOf(hl)>=0){
+      var idAttr=extraId?' id="'+extraId+'"':'';
+      var initial=extraId?esc(countText(d.highlight,0)):hl;
+      html=html.replace(hl,'<span class="hl"'+idAttr+'>'+initial+'</span>');
+      hl=null;
+    }
+    return '<span class="ln"><span>'+html+'</span></span>';
+  }).join('');
 }
 function chipsHtml(chips,cls){
   if(!chips||!chips.length)return '';
@@ -2077,8 +2123,27 @@ function exportPoster(){
   ctx.strokeStyle=fg;ctx.lineWidth=4;ctx.strokeRect(26,26,W-52,H-52);
   cv.toBlob(function(blob){
     if(!blob)return;
+    var url=URL.createObjectURL(blob);
+    /* iframe（埋め込み表示）ではダウンロードが黙って無視される環境が
+       あるので、画像を重ねて表示し、右クリック／長押しで保存してもらう */
+    var framed=false;try{framed=window.self!==window.top;}catch(e){framed=true;}
+    if(framed){
+      var ov=document.createElement('div');
+      ov.setAttribute('role','dialog');ov.setAttribute('aria-label','ポスター');
+      ov.style.cssText='position:fixed;inset:0;z-index:99;background:rgba(20,33,61,.86);'
+        +'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px';
+      var im=document.createElement('img');im.src=url;im.alt='ポスター';
+      im.style.cssText='max-height:80vh;max-width:90vw;box-shadow:0 8px 30px rgba(0,0,0,.4)';
+      var tx=document.createElement('p');
+      tx.textContent='右クリック（スマホは長押し）で画像を保存できます。どこかを押すと閉じます。';
+      tx.style.cssText='color:#f4efe6;font:600 14px sans-serif;margin:0;text-align:center';
+      ov.appendChild(im);ov.appendChild(tx);
+      ov.addEventListener('click',function(ev){if(ev.target!==im){ov.remove();URL.revokeObjectURL(url);}});
+      document.body.appendChild(ov);
+      return;
+    }
     var a=document.createElement('a');
-    a.href=URL.createObjectURL(blob);
+    a.href=url;
     a.download='replay-poster-'+(current+1<10?'0':'')+(current+1)+'-'+s.type+'.png';
     document.body.appendChild(a);a.click();a.remove();
     setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
@@ -2227,7 +2292,7 @@ function goTo(idx){
 var currentTarget=new THREE.Vector3(0,5.2,0);
 var projV=new THREE.Vector3();
 
-var _pos=new THREE.Vector3(),_tgt=new THREE.Vector3();
+var _pos=new THREE.Vector3(),_tgt=new THREE.Vector3(),_off=new THREE.Vector3(),_up=new THREE.Vector3(0,1,0);
 function applyTransition(tp,now,elapsed){
   var t=tp,dir=transDir,arc=Math.sin(Math.PI*t);
   var ex=easeInOut(t);
@@ -2294,9 +2359,16 @@ function applyTransition(tp,now,elapsed){
   camera.position.copy(_pos);
   currentTarget.copy(_tgt);
   if(tp>=1&&!reduced){
-    var drift=Math.min(1,Math.max(0,(elapsed-transDur)/2));
-    camera.position.x+=Math.sin(now*.00016+current)*.32*drift;
-    camera.position.y+=Math.sin(now*.00021+current*2)*.16*drift;
+    /* 停止中も景色が生きて見えるよう、シーンの尺いっぱいで
+       ゆっくり寄り（距離の約8%）、横へ少し回り込む。速度は一定に近く、
+       拍では動かさない */
+    var hold=clamp01((elapsed-transDur*.6)/Math.max(1,SCENES[current].dur-transDur*.6));
+    var hk=easeInOut(hold);
+    _off.subVectors(camera.position,currentTarget);
+    _off.multiplyScalar(1-.08*hk);
+    _off.applyAxisAngle(_up,(current%2?1:-1)*.07*hk);
+    camera.position.copy(currentTarget).add(_off);
+    camera.position.y+=.35*hk;
   }
   camera.lookAt(currentTarget);
   if(roll)camera.rotateZ(roll);
@@ -2368,7 +2440,7 @@ function frame(){
     var show=projV.z<1&&labelFade>0;
     if(show&&l.lockedOffset==null){
       /* 初回だけ衝突判定して退避量を固定する（表示できないものも固定） */
-      var offsets=[0,-34,34,-68,68], found=null;
+      var offsets=[0,-34,34,-68,68,-102,102,-136], found=null;
       for(var oi=0;oi<offsets.length&&found==null;oi++){
         var yy=y+offsets[oi];
         if(yy<84+h||yy>innerHeight-112)continue;
@@ -2464,20 +2536,29 @@ function startSampleWithError(message){
 }
 (function boot(){
   var specUrl=new URLSearchParams(location.search).get('spec');
-  if(specUrl){
+  /* tools/bundle_html.py が埋め込んだ spec（1枚のHTMLで配るとき。file:// では fetch できない） */
+  var embedded=document.getElementById('replay-spec');
+  if(!specUrl&&embedded){
+    try{start(JSON.parse(embedded.textContent),false);}
+    catch(e){startSampleWithError('埋め込んだ scene-spec を読めませんでした: '+e.message);}
+  }else if(specUrl){
     fetch(specUrl).then(function(res){
       if(!res.ok)throw new Error('HTTP '+res.status);
       return res.json();
     }).then(function(spec){start(spec,false);})
       .catch(function(e){startSampleWithError('scene-spec を読み込めませんでした（'+specUrl+'）: '+e.message);});
   }else if(location.protocol==='http:'||location.protocol==='https:'){
-    /* リポジトリ構成で配信されていれば example spec が正本。
-       読めない配置（player 単体コピー等）では内蔵サンプルに落とす */
-    fetch('../examples/scene-spec.example.json').then(function(res){
-      if(!res.ok)throw new Error('HTTP '+res.status);
-      return res.json();
-    }).then(function(spec){start(spec,true);})
-      .catch(function(){start(SAMPLE_SPEC,true);});
+    /* 1. player と同じフォルダの spec.json（配布用に同梱した実データ）
+       2. リポジトリ構成で配信されていれば example spec
+       3. どちらも読めなければ内蔵サンプル */
+    var getJson=function(url){return fetch(url).then(function(res){
+      if(!res.ok)throw new Error('HTTP '+res.status);return res.json();});};
+    getJson('spec.json').then(function(spec){start(spec,false);})
+      .catch(function(){
+        getJson('../examples/scene-spec.example.json')
+          .then(function(spec){start(spec,true);})
+          .catch(function(){start(SAMPLE_SPEC,true);});
+      });
   }else{
     start(SAMPLE_SPEC,true);
   }

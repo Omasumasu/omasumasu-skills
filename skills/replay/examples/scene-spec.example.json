@@ -1,6 +1,6 @@
 {
   "title": "Team Replay 2026",
-  "subtitle": "今年の私たちを、数字と物語で",
+  "subtitle": "2026年1月〜12月の記録",
   "period": {
     "from": "2026-01-01",
     "to": "2026-12-31"
@@ -18,15 +18,15 @@
       "type": "opening",
       "kicker": "2026 Annual Replay",
       "headline": "Team\nReplay 2026",
-      "subline": "今年の私たちを、数字と物語で。10の景色を旅しながら振り返ります。",
+      "subline": "1月から12月までの、コミット・PR・リリースの記録です。",
       "durationSec": 5.5
     },
     {
       "type": "big-number",
-      "headline": "コードが前に進んだ回数",
+      "headline": "今年のコミット数",
       "value": 1234,
       "unit": "COMMITS",
-      "note": "1ドット ＝ 1コミット ／ 全1,234ドット",
+      "note": "1ドット ＝ 1コミット",
       "chips": [
         {
           "label": "1日平均",
@@ -46,9 +46,9 @@
     },
     {
       "type": "heatmap",
-      "kicker": "365日の足あと",
-      "headline": "休んだ日も、走った日も、全部ここにある。",
-      "highlight": "全部ここにある。",
+      "kicker": "日ごとのコミット数",
+      "headline": "3月14日がいちばん濃い",
+      "highlight": "3月14日",
       "peak": {
         "label": "3/14",
         "value": 28
@@ -424,10 +424,10 @@
     },
     {
       "type": "activity-clock",
-      "kicker": "何時に動いていたか",
-      "headline": "チームの\nいちばん熱いのは\n15時だった。",
+      "kicker": "時間帯ごとのコミット数",
+      "headline": "いちばん多いのは\n15時",
       "highlight": "15時",
-      "subline": "バーの長さは時間帯ごとのコミット数。午前にもう一つの山、夜は静かに。",
+      "subline": "バーの長さは時間帯ごとのコミット数。10時にもう一つの山があり、夜は少なめです。",
       "series": [
         {
           "label": "0時",
@@ -541,7 +541,7 @@
     {
       "type": "timeline",
       "kicker": "月ごとのコミット数",
-      "headline": "3月に跳ねて、夏に沈んで、\n秋にまた伸びた一年。",
+      "headline": "いちばん多いのは\n3月の140回",
       "note": "ビルの高さ ＝ コミット数（0起点・実比例）",
       "series": [
         {
@@ -598,8 +598,8 @@
     {
       "type": "ranking",
       "kicker": "今年のリリース",
-      "headline": "4つの駅を、確かに通過した。",
-      "highlight": "確かに通過した。",
+      "headline": "今年は4回リリース",
+      "highlight": "4回",
       "note": "積み木の高さ ＝ 変更数",
       "items": [
         {
@@ -628,7 +628,7 @@
     {
       "type": "proportion",
       "kicker": "PRのマージ率",
-      "headline": "開かれたPRのほとんどが、形になった。",
+      "headline": "524件のPRのうち\n456件をマージ",
       "value": 456,
       "total": 524,
       "ratio": 0.8702290076335878,
@@ -637,17 +637,17 @@
     },
     {
       "type": "biggest-day",
-      "kicker": "いちばん走った日",
+      "kicker": "コミットがいちばん多かった日",
       "value": 28,
       "unit": "COMMITS / DAY",
-      "subline": "2026年3月14日 — 平均の8.2倍。あの日、何があったんだろう。",
+      "subline": "2026年3月14日。1日平均の8.2倍です。",
       "durationSec": 6.5
     },
     {
       "type": "comparison",
       "kicker": "前年との比較",
-      "headline": "去年の自分たちを、+18% 超えた。",
-      "highlight": "+18%",
+      "headline": "前年より18%多い",
+      "highlight": "18%",
       "value": 1234,
       "previousValue": 1046,
       "previousLabel": "2025",
@@ -658,8 +658,8 @@
     {
       "type": "finale",
       "kicker": "Team Replay 2026",
-      "headline": "2027年も、\n前に進もう。",
-      "subline": "1,234コミット、456のマージ、4つのリリース。\n今年もおつかれさまでした。",
+      "headline": "1,234コミット、\n456のマージ",
+      "subline": "2026年1月〜12月、チームの記録です。",
       "durationSec": 7
     }
   ]
